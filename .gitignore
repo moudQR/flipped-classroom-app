@@ -1,0 +1,5 @@
+# VS Code "modernize" extension runtime (not part of the app)
+.github/modernize/
+
+# Python caches from tools/
+__pycache__/

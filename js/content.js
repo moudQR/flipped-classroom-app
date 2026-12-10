@@ -1,0 +1,465 @@
+/* =====================================================================
+   ALL LESSON CONTENT LIVES HERE.
+   Edit this file to change text. Search for "PLACEHOLDER" to find the
+   parts Members 1, 2 and 5 still need to fill in.
+   Simple HTML is allowed inside strings (<b>, <i>, <br>).
+   ===================================================================== */
+
+const PH = (m) => `<span class="ph">[PLACEHOLDER – Member ${m} research: replace this text in js/content.js]</span>`;
+
+window.CONTENT = {
+  title: "Say It Clearly",
+  subtitle: "Professional communication at work & academic writing for your bachelor's thesis",
+
+  /* Team. Rename "name" to your real names. */
+  members: {
+    1: { name: "Member 1", img: "member1", faces: 3 },
+    2: { name: "Member 2", img: "member2", faces: 3 },
+    3: { name: "Member 3", img: "member3", faces: 2 },
+    4: { name: "Member 4", img: "member4", faces: 3 },
+    5: { name: "Member 5", img: "member5", faces: 0 },
+    6: { name: "Member 6", img: "member6", faces: 3 },
+  },
+
+  /* Default student teams for the scoreboard (editable in the app too). */
+  teams: ["Team A", "Team B", "Team C", "Team D"],
+
+  /* ------------------------------------------------------------------ */
+  sections: [
+
+  /* ============================ INTRO ============================ */
+  {
+    id: "intro", type: "info", nav: "Introduction", start: 0, minutes: 3, part: 0,
+    host: [1, 2, 3, 4, 5, 6],
+    title: "Say It Clearly",
+    lead: "When you learn something new, ask yourself: <b>how will I use this later?</b> Today we show you exactly where.",
+    blocks: [
+      { h: "Two situations you will 100% face", html: `
+        <div class="two">
+          <div class="card part1"><h3>Part 1 · At work</h3>
+            <p>You're working in an IT company. Your team is developing a new feature for a client, but a technical problem is delaying delivery. <b>You</b> have to communicate it.</p>
+            <p class="muted">Members 1–3 · minutes 3–38</p></div>
+          <div class="card part2"><h3>Part 2 · Your thesis</h3>
+            <p>You're starting your bachelor's thesis: <i>The impact of AI coding assistants on debugging performance among bachelor-level IT students.</i></p>
+            <p class="muted">Members 4–6 · minutes 38–73</p></div>
+        </div>` },
+      { h: "How it works", html: `
+        <ul class="steps">
+          <li><b>3 min</b> each member explains five key terms</li>
+          <li><b>5 min</b> your team does an activity and earns points</li>
+          <li><b>2 min</b> we discuss answers and move on</li>
+        </ul>
+        <p>Everything you need is inside this app. No googling. Summary notes at the end.</p>` },
+    ],
+  },
+
+  /* ============================ MEMBER 1 ============================ */
+  {
+    id: "m1", type: "member", member: 1, nav: "1 · Starting the email", start: 3, minutes: 10, part: 1,
+    title: "Starting Professional Communication",
+    sub: "Writing to your manager or colleagues",
+    core: "How do I start a work email so the reader knows what it is about and takes me seriously?",
+    future: "Your first week on internship: emailing your supervisor, asking IT for access, introducing yourself to the team.",
+    concepts: [
+      { term: "Subject Line Clarity", text: PH(1), weak: "Subject: question", better: "Subject: Login feature – test server down, delivery at risk", keys: "specific, topic + status, scannable" },
+      { term: "Appropriate Salutations", text: PH(1), weak: "Hey!!", better: "Dear Ms. Jansen, / Hi Tom, (depends on audience)", keys: "audience, formality, name" },
+      { term: "Professional Tone", text: PH(1), weak: "This bug is driving me crazy lol", better: "We found a bug that is slowing down testing.", keys: "calm, neutral, respectful" },
+      { term: "Purpose Statement", text: PH(1), weak: "I wanted to write you about some stuff…", better: "I'm writing to let you know the login feature will be delayed.", keys: "first sentence, why you write" },
+      { term: "Formal Language", text: PH(1), weak: "gonna, wanna, ASAP!!!", better: "I will, I would like to, by Friday 12:00", keys: "no slang, full words, no emoji" },
+    ],
+    activity: {
+      name: "Would you send this?", minutes: 5,
+      intro: "Three emails to a manager about the same technical problem. Vote for the best one, then say what you would change in it.",
+      kind: "vote",
+      note: "Draft material – Member 1, check and adjust.",
+      options: [
+        { label: "Email A", html: `<p><b>Subject:</b> problem</p><p>hey,</p><p>so the thing is not working again and i dont know why. the server keeps crashing and its really annoying. we probably wont make it lol. let me know</p>` },
+        { label: "Email B", html: `<p><b>Subject:</b> Login feature – test server issue, delivery at risk</p><p>Dear Mark,</p><p>I'm writing to let you know that the test server for the login feature has crashed three times today. Because of this, we cannot finish testing on schedule, and Friday's delivery is at risk.</p><p>The backend team is looking into the cause. I will update you tomorrow at 10:00.</p><p>Could you let me know whether I should inform the client today?</p><p>Kind regards,<br>Sam</p>` },
+        { label: "Email C", html: `<p><b>Subject:</b> Update regarding the ongoing developments concerning several aspects of the project</p><p>Dear Sir or Madam,</p><p>I hope this email finds you well. I would like to take this opportunity to inform you about a number of matters. As you may or may not be aware, there have been certain occurrences relating to infrastructure that may have potential implications on some timelines going forward, although it is not yet entirely clear to what extent…</p>` },
+      ],
+      answer: `<b>Best: Email B.</b> Clear subject with topic + status, right salutation, purpose in the first sentence, calm tone, a next step and a question.<br>
+        <b>A</b> is too informal (no capitals, "lol", vague subject). <b>C</b> is formal but says nothing: no purpose, no facts, wrong salutation for a manager you know.`,
+    },
+  },
+
+  /* ============================ MEMBER 2 ============================ */
+  {
+    id: "m2", type: "member", member: 2, nav: "2 · Clear messages", start: 13, minutes: 10, part: 1,
+    title: "Writing Messages People Can Actually Understand",
+    sub: "Communicating project updates",
+    core: "How do I explain a technical problem so both a developer and a non-technical client understand it?",
+    future: "Weekly status updates, sprint reviews, Slack/Teams messages, and the report you write after your internship.",
+    concepts: [
+      { term: "Conciseness", text: PH(2), weak: "Due to the fact that at this point in time…", better: "Because right now…", keys: "cut filler, short sentences" },
+      { term: "Paragraph Structure", text: PH(2), weak: "One big block with problem, cause, plan and question mixed up.", better: "1. what happened · 2. why · 3. plan · 4. what I need", keys: "one idea per paragraph, order" },
+      { term: "Active vs. Passive Voice", text: PH(2), weak: "Mistakes were made in the deployment.", better: "We deployed the wrong version.", keys: "who does what, responsibility" },
+      { term: "Proper Formatting", text: PH(2), weak: "Wall of text, no breaks", better: "Short paragraphs, bullets for steps, bold for the deadline", keys: "scan, bullets, white space" },
+      { term: "Grammar and Spelling", text: PH(2), weak: "Their is a bug in the loggin page, we will fixed it.", better: "There is a bug on the login page. We will fix it.", keys: "proofread, spell check, credibility" },
+    ],
+    activity: {
+      name: "The 60-second rewrite", minutes: 5,
+      intro: "Rewrite this project-status email so a busy client understands it in 20 seconds. Then swap with another team and compare.",
+      kind: "rewrite",
+      note: "Draft material – Member 2, check and adjust.",
+      text: `<p><b>Subject:</b> update</p>
+        <p>Hello, so as you know we have been working on the login feature for the last couple of weeks and there were some things that happened, basically during testing it was discovered by the team that there was an issue with the payment integration which is a third party API that we use and it was returning errors in some cases but not all cases which made it really difficult to find and the logs were also not complete because the logging was configured wrong a while ago by someone, so a lot of time was spent on that and therefore the planning has been affected and the delivery which was planned for friday will probably not be possible but we are working very hard on it and we think it might be done next week if everything goes well, please let us know if you have any questions or if there is anything else, thanks</p>`,
+      checklist: ["Subject says topic + status", "Main message in the first 2 lines", "Short paragraphs / bullets", "Active voice (who did what)", "Clear new date + next step", "No spelling or grammar errors"],
+      answer: `<p><b>Subject:</b> Login feature: delivery moved to Friday 21 November</p>
+        <p>Dear Ms. Jansen,</p>
+        <p>The login feature will not be ready this Friday. We now plan to deliver it on <b>Friday 21 November</b>.</p>
+        <p><b>Why:</b> during testing we found errors in the payment integration (an external service). They happen only in some cases, so finding the cause took longer.</p>
+        <p><b>Next steps:</b></p><ul><li>We fix and test the bug this week.</li><li>I send you a short update on Wednesday.</li></ul>
+        <p>Kind regards,<br>Sam</p>`,
+    },
+  },
+
+  /* ============================ MEMBER 3 ============================ */
+  {
+    id: "m3", type: "member", member: 3, nav: "3 · Difficult conversations", start: 23, minutes: 10, part: 1,
+    title: "Handling Difficult Workplace Conversations",
+    sub: "Managing clients and professional relationships",
+    core: "How do I say something hard at work without losing the trust of the person I'm writing to?",
+    intro: `Member 1 showed how to start an email the right way, member 2 showed how to make it clear and short. But what if the news inside the email is bad? The deadline is missed, the client is angry, or your colleague is not answering for three days. Most people don't mess up here because they can't write. They mess up because they <b>panic, wait too long, or get defensive</b> and blame someone.<br><br>
+      Most of us go on internship next semester, and as an intern you will 100% have to write one of these emails. Probably in your first month. In our scenario the team is building a new feature for a client, but a technical problem is delaying the delivery. Now somebody has to tell the client. <b>That somebody is you.</b>`,
+    future: "Your internship: telling your supervisor you're behind, chasing a colleague for input, answering a client complaint.",
+    concepts: [
+      { n: 8, term: "Politeness & Courtesy Phrases",
+        text: `Words that show respect and soften a message, like "could you", "thank you", "I appreciate", "when you have a moment". Brown and Levinson (1987) explain it with the idea of <b>face</b>: everyone has a public self-image they want to protect. A request or bad news threatens that face, and politeness is how we soften the hit. Researchers still use their theory to study real workplace emails, for example requests from employees to their boss.<br><br>But too much politeness is also a problem. If the email is full of "sorry sorry" and "if it's not too much trouble", the actual message gets lost. <b>Polite, not fake.</b><br><br>With a client: "I understand this is frustrating" works better than the generic "Sorry for any inconvenience."`,
+        weak: "Send me the logs.", better: "Could you send me the server logs from yesterday? Thanks a lot.", keys: "face, softening, respect, tone, don't overdo it" },
+      { n: 10, term: "Clear Call to Action",
+        text: `The call to action tells the reader exactly <b>what</b> you need from them, <b>who</b> should do it and <b>by when</b>. If action is needed, say it already in the first paragraph, and then explain the reasons after (Penn State College of Earth and Mineral Sciences, n.d.). Repeat it at the end so it's the last thing they read (Boise State University Writing Center, 2023). <b>One email, one main ask.</b>`,
+        weak: "Let me know what you think.", better: "Could you confirm by Thursday 12:00 if we can move the release to 15 January?", keys: "what, who, by when, one ask per email, first and last paragraph" },
+      { n: 13, term: "Email Signature",
+        text: `The block at the end with your name, role, company and contact details. It tells the reader who you are and how to reach you, especially a client who never met you. A typical signature block has name, job title, company name, website, phone number and email (Oklahoma State University, n.d.). Keep it clean, no quotes, no big images, because a cluttered signature can hurt your credibility and break on mobile (Robert Half, n.d.).<br><br>In a 2026 survey of 2,000 adults in the UK and US, 23% said a professional, branded signature makes an email feel more trustworthy, and 29% of Gen Z and Millennials (Exclaimer, 2026). <i>Honest note: Exclaimer sells email signatures, so they have an interest in this result.</i><br><br><b>Example for an intern:</b><br><code>[First name] [Last name]<br>IT Intern, Development Team<br>[Company] | [phone] | name@company.com</code>`,
+        weak: "~~ Live, laugh, code ~~ 🌈 (+ 3 big logos)", better: "Name · IT Intern, Development Team · Company | phone", keys: "identity, trust, contact details, clean, consistent" },
+      { n: 14, term: "Responding Promptly and Appropriately",
+        text: `<b>Promptly</b> means don't leave people waiting without any signal. Purdue's Writing Lab says to answer an email in about the same time you would return a phone call (Purdue University Writing Lab, n.d.). Tyler and Tang (2003) found that people read the response time itself as a message: when the reply is late they start to think something went wrong.<br><br>But prompt doesn't mean instant. Giurge and Bohns (2021) did eight experiments with 4,004 people and found that receivers overestimate how fast the sender expects an answer: the <b>email urgency bias</b>. Easy fix: the sender writes the deadline in the email.<br><br><b>Appropriately</b> means the right reply in the right channel. If you can't answer fully yet, send a short acknowledgement. If it's urgent or emotional, call or meet, don't only email.`,
+        weak: "(silence for 4 days)", better: "Got it, I'm checking with the team and will come back to you by Friday.", keys: "acknowledge, time frame, urgency bias, right channel" },
+      { n: 15, term: "Handling Sensitive Topics with Tact",
+        text: `Tact is saying something hard in a way that the other person can still hear it. In IT the classic example is a delay. The <b>TECH</b> framework (Onuoha, 2026):<br>
+          <b>T – Timely:</b> share the bad news as soon as you know, don't wait out of fear<br>
+          <b>E – Empathetic:</b> think about how the other person will feel<br>
+          <b>C – Clear:</b> say the main message directly and explain why<br>
+          <b>H – Honest:</b> take responsibility for what was in your control, no blaming<br><br>
+          Zehnder (2015) adds: tell the client when it becomes clear the deadline <i>might</i> slip, not after it's already missed, and always bring a plan or alternative together with the problem.<br><br>Watch out for hiding in passive voice: "mistakes were made" sounds like nobody is responsible (callback to Member 2).`,
+        weak: "Mistakes were made by the backend team, so the delivery is late.", better: "We found a bug and will miss Friday. Our plan: fix it this week and deliver on 21 November.", keys: "TECH, early, own it, bring a solution, no blame" },
+    ],
+    activity: {
+      name: "Deliver the bad news", minutes: 5,
+      intro: "Groups of 3–4. Each group gets one card and has <b>3 minutes</b> to write the email. Then swap with a neighbour group and score it with the checklist (<b>2 minutes</b>).",
+      kind: "cards",
+      cards: [
+        { label: "Card A · The unhappy client", html: `You work at the IT company. The new login feature for the client was promised for this Friday. A bug in the payment integration means it will be one week late. The client already emailed yesterday asking <i>"Is everything on track?"</i> <b>Write the reply.</b>` },
+        { label: "Card B · The silent colleague", html: `You need the API documentation from Daan in the backend team to fix the bug. You asked him on Monday. It's now Thursday, no answer, and the client deadline depends on it. <b>Write the follow-up.</b>` },
+      ],
+      checklist: ["Polite but not over-apologising", "Clear call to action: what, who, by when", "Bad news early in the email, not hidden at the bottom", "Owns it, no blaming another team or person", "Brings a plan or next step", "Professional signature"],
+      answers: [
+        { label: "Model answer · Card A", html: `<p><b>Subject:</b> Login feature: new delivery date 21 November</p><p>Dear Ms. Jansen,</p><p>Thank you for checking in. I have to let you know that the login feature will not be ready this Friday. During testing we found a bug in the payment integration, and we don't want to deliver something that could fail for your users.</p><p>I understand this affects your planning, and I'm sorry for that. Our plan is to fix and test the bug this week and deliver on Friday 21 November. I'll send you a short progress update on Wednesday.</p><p>Could you let me know by Monday if the new date works for you, or if we should plan a short call to discuss it?</p><p>Kind regards,<br>[First name] [Last name]<br>IT Intern, Development Team<br>[Company] | [phone]</p>`,
+          point: "The bad news is in the second sentence, the reason is short, \"we\" owns it, there's a plan with a date, and a clear question at the end." },
+        { label: "Model answer · Card B", html: `<p><b>Subject:</b> Follow-up: API documentation needed by Friday 12:00</p><p>Hi Daan,</p><p>I'm following up on my message from Monday about the API documentation for the payment service. I know the backend team is busy this week.</p><p>We need it to fix the bug that is blocking the client delivery. Could you send it, or tell me who else has it, by Friday 12:00?</p><p>If it's easier, I can come by your desk tomorrow morning for 10 minutes.</p><p>Thanks a lot,<br>[First name]</p>`,
+          point: "No \"as I already said\" (passive-aggressive), it shows understanding, gives the reason and a deadline, and offers a different channel." },
+      ],
+    },
+  },
+
+  /* ======================= WORKPLACE CHALLENGE ======================= */
+  {
+    id: "challenge1", type: "info", nav: "Workplace challenge", start: 33, minutes: 5, part: 1,
+    host: [1, 2, 3], timer: 5,
+    title: "Workplace Communication Challenge",
+    lead: "Everything from Part 1 in one messy Friday afternoon.",
+    blocks: [
+      { h: "The situation", html: `<div class="card scenario">
+        <p>It's Thursday 16:00. The release of the login feature (promised for Friday) is delayed by a payment-integration bug.</p>
+        <ul>
+          <li>📧 <b>The client</b> (Ms. Jansen) writes: <i>"I just heard rumours of a delay. Why am I hearing this from someone else?"</i> She is unhappy.</li>
+          <li>💬 <b>Your manager</b> (Mark) messages: <i>"Need an update on the release before my 17:00 meeting."</i></li>
+          <li>⏳ <b>Daan</b> (backend) still hasn't sent the API documentation you need.</li>
+        </ul></div>` },
+      { h: "Your team decides", html: `<ol class="steps">
+        <li><b>Who do you contact first, and why?</b></li>
+        <li><b>Which channel?</b> Email, chat, call, or desk visit?</li>
+        <li><b>What exactly do you tell them?</b> Write the first 2–3 sentences of your most important message.</li>
+      </ol>` },
+      { h: "Possible answer (reveal after)", reveal: true, html: `<p><b>1. Manager first (chat/call, short):</b> he needs facts before 17:00 and may want to call the client himself. "The release will slip one week because of a payment bug. Plan: fix + test, deliver 21 Nov. I'm sending the client an email now unless you want to call her."</p>
+        <p><b>2. Client second (call or email, today):</b> she's upset about hearing it late → acknowledge that, own it, give the new date and the plan (TECH).</p>
+        <p><b>3. Daan third (walk to his desk):</b> he's blocking the fix → polite follow-up with a clear deadline.</p>
+        <p class="muted">There is more than one right order. What matters: you can explain <i>why</i>.</p>` },
+    ],
+  },
+
+  /* ============================ BRIDGE ============================ */
+  {
+    id: "bridge", type: "info", nav: "Bridge → Thesis", start: 38, minutes: 0, part: 2,
+    host: [3, 4],
+    title: "From the office to your thesis",
+    lead: "In the workplace, you need to communicate your ideas clearly so people understand them and can act on them. In academic writing, clarity is equally important, but you're also expected to show <b>how you reached your conclusions and what evidence supports them.</b>",
+    blocks: [
+      { h: "Same skills, different context", html: `<table class="tbl">
+        <tr><th>Professional communication</th><th>Bachelor's thesis</th></tr>
+        <tr><td>Communicating the purpose of an email</td><td>Defining a research question</td></tr>
+        <tr><td>Structuring a project update</td><td>Structuring academic arguments</td></tr>
+        <tr><td>Making claims accurately to a manager</td><td>Supporting claims with evidence</td></tr>
+        <tr><td>Adapting tone to clients and colleagues</td><td>Maintaining a formal academic tone</td></tr>
+        <tr><td>Proposing clear next steps</td><td>Explaining conclusions and implications</td></tr>
+      </table>` },
+      { h: "Our example thesis for all of Part 2", html: `<div class="card part2"><p class="big"><i>The impact of AI coding assistants on debugging performance among bachelor-level IT students.</i></p></div>` },
+    ],
+  },
+
+  /* ============================ MEMBER 4 ============================ */
+  {
+    id: "m4", type: "member", member: 4, nav: "4 · Planning the thesis", start: 38, minutes: 10, part: 2,
+    title: "Planning and Structuring Your Bachelor's Thesis",
+    sub: "From a vague idea to a researchable question",
+    core: "How do I turn an IT topic I like into a thesis I can actually research and structure?",
+    future: "Your thesis proposal, your graduation project plan, and any research or innovation project at work.",
+    concepts: [
+      { term: "Research Question / Hypothesis",
+        text: `To find meaningful insights you follow the pathway: <b>Research Question → Objective → Hypothesis → Conclusions.</b><br><br>
+          <b>FINER</b> helps you pick the right question:<br>
+          <b>F</b>easible – realistic with your time and resources · <b>I</b>nteresting – to you and others · <b>N</b>ovel – addresses a current problem · <b>E</b>thical – law-abiding and fair · <b>R</b>elevant – useful to the field.<br><br>
+          <b>Types of research questions:</b> <i>Relational</i> (how two variables relate), <i>Causal</i> (effect of changing one variable on another), <i>Evaluative</i> (how effective a product/policy/technology is), <i>Normative</i> (what is good or preferable, based on values).<br><br>
+          A <b>hypothesis</b> is a testable prediction of what your research will find, based on existing knowledge. Steps: ask a focused question → do preliminary research → formulate what you expect → refine it to be specific and testable. Phrase it as <i>if–then</i>, <i>relationship/effect</i>, or <i>comparison</i>, and write a <b>null hypothesis (H0)</b> and an <b>alternative hypothesis (H1)</b>.`,
+        weak: "AI in IT", better: "RQ: Do AI coding assistants reduce the time bachelor IT students need to fix bugs?<br>H1: Students with an assistant fix bugs faster. H0: There is no difference.", keys: "FINER, relational / causal / evaluative / normative, H0 vs H1, testable" },
+      { term: "Thesis Statement",
+        text: `A thesis statement is a clear, concise sentence that expresses the main idea or argument of your paper, so you stay focused and logical while writing. It tells your reader whether you will argue, explain or analyse.<br><br>A strong thesis statement is: <b>Clear · Specific · Arguable · Focused.</b>`,
+        weak: "AI is important for programming.", better: "AI coding assistants reduce debugging time for bachelor IT students, but may lower their understanding of the fixes they apply.", keys: "clear, specific, arguable, focused, one sentence" },
+      { term: "Literature Review",
+        text: `A literature review discusses published information in a subject area. It is not just a summary: it has an organising pattern and combines <b>summary and synthesis</b>.<br><br>
+          <b>Before writing:</b> clarify the requirements · find model reviews · narrow your topic · check that sources are current.<br>
+          <b>Strategies:</b> find a focus (common themes or issues) · tell the reader that focus · plan the organisation.<br>
+          <b>Writing & revising:</b> use evidence · be selective · use quotes sparingly · summarise <i>and</i> synthesise · keep your own voice · revise.`,
+        weak: "Source 1 says… Source 2 says… Source 3 says…", better: "Three studies found faster debugging with AI (theme 1), but two report weaker code understanding (theme 2).", keys: "themes, synthesis, current sources, own voice" },
+      { term: "Formal Academic Tone",
+        text: `Academic tone is formal rather than conversational, uses precise wording and specific facts, and avoids opinionated, emotional or flowery words.<br><br>
+          <b>Six rules:</b><br>
+          1. Avoid conversational words (really, very, basically, a lot, stuff)<br>
+          2. Avoid public-speaking language ("let me explain", "as we have seen")<br>
+          3. Avoid generalisations and clichés<br>
+          4. Avoid writing "you" – use a specific group or "people"<br>
+          5. Avoid value judgements (bad, good, wrong, crazy)<br>
+          6. Avoid informal adjectives (amazing, fantastic, incredible)`,
+        weak: "Basically, AI tools are amazing and you can fix bugs really fast.", better: "In this sample, students using an AI assistant fixed the bug on average three minutes faster.", keys: "formal, precise, no 'you', no value judgements" },
+      { term: "Structure (Introduction, Body, Conclusion)",
+        text: `<table class="tbl"><tr><th>Section</th><th>Function</th><th>Common error</th></tr>
+          <tr><td>Opening</td><td>Contextualise topic, establish direction</td><td>Overly broad or vague background</td></tr>
+          <tr><td>Body</td><td>Develop and support analytical claims</td><td>Description without critical engagement</td></tr>
+          <tr><td>Closing</td><td>Synthesise argument, reinforce position</td><td>Introducing new ideas or evidence</td></tr></table>
+          <b>A good paragraph</b> makes a clear claim, explains its relevance, supports it with evidence, and links back to the overall argument.<br><br>
+          <b>Formatting:</b> consistent fonts, spacing and margins · good structure improves critical thinking · avoid inconsistent paragraphs and too many quotes · follow your programme's guidelines · plan format and content together.`,
+        weak: "Random order: results, then some background, then method.", better: "Intro → Literature → Method → Results → Discussion → Conclusion", keys: "intro / body / conclusion, paragraph = claim + evidence + link" },
+    ],
+    activity: {
+      name: "The Thesis Topic Challenge", minutes: 5,
+      intro: "Three possible thesis topics. As a team:",
+      kind: "topics",
+      tasks: ["Identify which topic is <b>most suitable</b> (use FINER).", "Rewrite one of the weaker topics into a <b>researchable question</b>.", "Propose a possible <b>thesis statement</b>.", "Say what you would need to investigate in your <b>literature review</b>."],
+      options: [
+        { label: "Topic 1", html: "The Use of Artificial Intelligence in IT." },
+        { label: "Topic 2", html: "The Impact of AI Coding Assistants on Debugging Performance Among IT Students." },
+        { label: "Topic 3", html: "Why AI Is Better Than Traditional Programming." },
+      ],
+      answer: `<b>Most suitable: Topic 2</b> – specific population, measurable outcome (debugging performance), feasible in a lab.<br>
+        <b>Topic 1</b> is far too broad (not feasible). <b>Topic 3</b> is a value judgement that assumes the answer (not neutral, not testable).<br><br>
+        <b>Rewrite of Topic 3:</b> "How does using an AI coding assistant affect the time and accuracy with which second-year IT students complete programming tasks, compared with traditional programming?"<br>
+        <b>Possible thesis statement:</b> "AI coding assistants reduce debugging time for bachelor IT students, but this benefit depends on the student's prior experience."<br>
+        <b>Literature review:</b> existing studies on AI assistants and productivity, how debugging performance is measured, effects on learning/understanding, and student experience level.`,
+    },
+  },
+
+  /* ============================ MEMBER 5 ============================ */
+  {
+    id: "m5", type: "member", member: 5, nav: "5 · Evidence & integrity", start: 48, minutes: 10, part: 2,
+    title: "Research, Evidence and Academic Integrity",
+    sub: "Building a credible argument without plagiarism",
+    core: "How do I use other people's research to support my thesis without copying it?",
+    future: "Every report you hand in, your internship report, and citing documentation or benchmarks at work.",
+    concepts: [
+      { term: "Use of Evidence & Citations", text: PH(5), weak: "Studies show AI is better.", better: "Students using an assistant fixed bugs 12% faster (Lee & Park, 2024).", keys: "credible sources, cite every claim" },
+      { term: "Paraphrasing vs. Quoting", text: PH(5), weak: "Changing a few words of the original and calling it your own", better: "New words + new sentence structure + citation; quote only when the exact words matter", keys: "own words, own structure, still cite" },
+      { term: "Avoiding Plagiarism", text: PH(5), weak: "Copy-paste a paragraph without a source", better: "Paraphrase, cite, and keep track of every source while you read", keys: "credit ideas, notes with sources, AI tools count too" },
+      { term: "Critical Analysis vs. Summary", text: PH(5), weak: "Lee and Park found that students were faster.", better: "Lee and Park found students were faster, but they tested only 20 students on easy bugs, so the result may not hold for complex code.", keys: "what + so what + how strong is it" },
+      { term: "Proper APA Referencing Styles (in-text and bibliography)", text: PH(5), weak: "(lee, park, 2024, page 4) / www.journal.com", better: "In-text: (Lee & Park, 2024) · List: Lee, J., & Park, S. (2024). Title in sentence case. <i>Journal Name, 8</i>(2), 10–25. https://doi.org/…", keys: "APA 7, author–date, & vs and, et al., DOI" },
+    ],
+    activity: {
+      name: "The Plagiarism Investigation", minutes: 5,
+      intro: "You are the exam committee. Read the evidence and answer the four questions.",
+      kind: "investigation",
+      note: "Draft material (fictional article) – Member 5, check and adjust.",
+      evidence: [
+        { label: "Original article (fictional)", html: `<p><i>Lee, J., & Park, S. (2024). AI assistants and novice debugging. Journal of Computing Education, 8(2), 10–25.</i></p><p>"In our experiment with 20 second-year students, participants who used an AI coding assistant located and fixed syntax errors 12% faster than the control group. However, when asked to explain their fixes afterwards, they gave correct explanations less often, which suggests that speed gains may come at the cost of understanding."</p>` },
+        { label: "Student version", html: `<p>In an experiment with 20 second-year students, people who used an AI coding assistant found and fixed syntax errors 12% quicker than the control group. But when they were asked to explain their fixes afterwards, they gave correct explanations less often, which suggests that speed gains may come at the cost of understanding.</p>` },
+        { label: "Student reference", html: `<p>(lee and park, 2024, page 12)</p><p>Reference list: Lee and Park, AI assistants and novice debugging, www.journalofcomputingeducation.com, 2024</p>` },
+        { label: "Correct APA 7", html: `<p>In-text: (Lee & Park, 2024) or Lee and Park (2024)</p><p>Reference list: Lee, J., & Park, S. (2024). AI assistants and novice debugging. <i>Journal of Computing Education, 8</i>(2), 10–25.</p>` },
+      ],
+      questions: ["Is the student version properly paraphrased? Why (not)?", "Which statement(s) need a citation?", "Write one sentence that <b>summarises</b> the study, and one that <b>critically analyses</b> it.", "How would you correct the student's reference?"],
+      answer: `<b>1.</b> No – it is patchwriting: same structure, only a few words swapped ("found" for "located", "quicker" for "faster"), and no citation at all. That is plagiarism.<br>
+        <b>2.</b> The 12% faster result and the claim about weaker explanations both come from Lee and Park and need (Lee & Park, 2024).<br>
+        <b>3.</b> <i>Summary:</i> Lee and Park (2024) found that students using an AI assistant fixed syntax errors faster but explained their fixes less accurately. <i>Critical analysis:</i> Because the study used only 20 students and simple syntax errors, it is unclear whether the speed gain holds for logical bugs or larger codebases.<br>
+        <b>4.</b> Capitalise names, use "&" inside brackets, no page for a paraphrase (optional), and the full reference: Lee, J., & Park, S. (2024). AI assistants and novice debugging. <i>Journal of Computing Education, 8</i>(2), 10–25.`,
+    },
+  },
+
+  /* ============================ MEMBER 6 ============================ */
+  {
+    id: "m6", type: "member", member: 6, nav: "6 · Present & defend", start: 58, minutes: 10, part: 2,
+    title: "Presenting, Documenting and Defending Your Work",
+    sub: "Turning research into an argument a jury trusts",
+    core: "My thesis has good ideas, but how do I make a reader (and a committee) trust it and follow it from the first page to the last?",
+    intro: `Member 4 showed how to start a thesis. Member 5 showed how to use evidence and cite it correctly. This is the last step: turning research into a convincing argument, presenting data honestly, drawing conclusions the data supports, and defending the work in front of a jury.<br><br>
+      A reader or jury only sees your text and hears your answers, not your thinking. If the argument has gaps, the paragraphs don't connect, the chart is misleading, or the conclusion promises more than the data shows, <b>trust drops</b> – even when the research itself was good.`,
+    future: "Your internship report, justifying a technical decision to your team, charts in a project status report, and the graduation jury.",
+    concepts: [
+      { n: 12, term: "Argument Development",
+        text: `An academic argument is a claim supported by reasons and evidence; readers won't accept a claim just because you state it (Occidental College Writing Center, 2018). In a thesis the claim is your thesis statement, and every chapter must add something that supports it.<br><br>
+          <b>Toulmin's model</b> (Purdue OWL, n.d.-b): essential – <b>claim</b>, <b>grounds</b> (evidence), <b>warrant</b> (the assumption linking grounds to claim). Optional – <b>qualifier</b>, <b>rebuttal</b>, <b>backing</b>. The warrant is often unstated, and an argument is only as strong as its weakest warrant (Blinn College, n.d.).<br><br>
+          <table class="tbl"><tr><th>Part</th><th>Example (fictional numbers)</th></tr>
+          <tr><td>Claim</td><td>AI coding assistants help bachelor IT students fix bugs faster.</td></tr>
+          <tr><td>Grounds</td><td>With an assistant: 45 min on average; without: 48 min.</td></tr>
+          <tr><td>Warrant</td><td>Time to fix a standard bug in a lab is a fair measure of debugging performance.</td></tr>
+          <tr><td>Qualifier</td><td>"In this sample, slightly faster" instead of "much faster".</td></tr>
+          <tr><td>Rebuttal</td><td>The difference was small, not significant, and only one bug was tested.</td></tr></table>
+          Present the opposing view fairly and answer it (Austin Peay State University, n.d.). If you can't answer a strong counterargument, adjust your claim (Texas A&M, n.d.-a). A qualified claim is not weak: it is a claim your evidence can carry.`,
+        weak: "AI makes students much better programmers.", better: "In this sample, students with an AI assistant were slightly faster, but the difference was not significant.", keys: "claim, grounds, warrant, qualifier, rebuttal, counterargument" },
+      { n: 9, term: "Logical Flow & Coherence",
+        text: `<b>Cohesion</b> means ideas stick together logically; <b>coherence</b> means the text makes sense as a whole (OISE, n.d.). Coherence works at every level: sentence, paragraph, section (Rice et al., n.d.).<br><br>
+          <b>Four tools:</b><br>
+          1. Repeat your key nouns, so the reader never wonders what "it" or "this" is.<br>
+          2. Put known information at the start of a sentence and new information at the end.<br>
+          3. Give each paragraph one main idea in a clear topic sentence.<br>
+          4. <b>Reverse outline</b>: after drafting, write one line per paragraph about what it says and does. It shows paragraphs that are off topic, repeated or in the wrong order (University of Oklahoma Writing Center, n.d.).`,
+        weak: "It showed this was better, which is why it matters.", better: "The debugging test showed a small time difference. This difference matters because…", keys: "one idea per paragraph, topic sentence, old → new, reverse outline" },
+      { n: 10, term: "Transition Sentences",
+        text: `Transitions connect sentences, paragraphs and sections and tell the reader what to do with the information (UNC Writing Center, n.d.-b). Inside a paragraph one word is usually enough; between paragraphs, summarise what you just finished and show what comes next.<br><br>
+          <table class="tbl"><tr><th>Relationship</th><th>Examples</th></tr>
+          <tr><td>Add</td><td>in addition, moreover</td></tr><tr><td>Contrast</td><td>however, in contrast</td></tr>
+          <tr><td>Cause and result</td><td>therefore, as a result</td></tr><tr><td>Sequence</td><td>first, then, finally</td></tr>
+          <tr><td>Example</td><td>for instance</td></tr></table>
+          <b>Watch out:</b> "therefore" with no real cause, or "however" with no contrast, makes your <i>logic</i> wrong, not just your style.`,
+        weak: "Students used an AI assistant. Debugging time was recorded. The groups differed a little.", better: "To test this, debugging time was recorded for students with and without an AI assistant. As a result, we could compare both groups directly. However, the difference was small.", keys: "signposts, add / contrast / cause / sequence, choose the right word" },
+      { n: 11, term: "Data Presentation (Tables and Graphs)",
+        text: `In APA, a <b>table</b> has rows and columns; every other visual is a <b>figure</b> (Purdue OWL, n.d.-a). Use a table when the reader needs exact values, a figure when they need to see a pattern.<br><br>
+          <b>APA 7 format:</b> number in bold above (Table 1, Figure 1), title in italic title case below · refer to every table/figure in the text by number and say what to notice (never "the chart below") · readable on its own: labelled axes with units, legend, note, good contrast · adapted figures need attribution.<br><br>
+          <b>Be honest with the scale.</b> A bar chart that does not start at zero exaggerates differences. Across five studies, 83.5% of participants judged the difference in a truncated bar chart to be larger (Yang et al., 2021), even when the chart showed the axis was truncated (Correll et al., 2020). <b>For bar charts in your thesis: start at zero.</b>`,
+        weak: "Bar chart, y-axis 40–50, no title, \"see the chart below\"", better: "<b>Figure 1</b> <i>Mean Debugging Time With and Without an AI Coding Assistant</i>, axis from 0, labelled \"Mean debugging time (minutes)\"", keys: "table vs figure, number + title, refer in text, axis from zero" },
+      { n: 14, term: "Conclusion & Implications",
+        text: `A strong thesis conclusion does four things (University of Melbourne, n.d.):<br>
+          1. <b>Answers the research question</b> briefly and recaps key findings.<br>
+          2. <b>States the implications</b>: "so what, and why should the reader care?" (UCD Writing Centre, n.d.).<br>
+          3. <b>Admits the limitations</b> (sample, scope, method) as a boundary, not an apology.<br>
+          4. <b>Suggests specific future research</b> ("test with more bugs of different difficulty", not "more research is needed").<br><br>
+          Do <b>not</b> introduce new evidence in the conclusion (SJSU, 2021), and don't just repeat your thesis statement (UNC, n.d.-a). <b>The claim must match the evidence.</b>`,
+        weak: "AI makes students better programmers. More research is needed.", better: "Students were slightly faster in this sample (not significant). Limited to one bug; future work should test several bugs of different difficulty.", keys: "answer, so what, limitations, future research, no new evidence, claim = evidence" },
+    ],
+    /* The curl camera experiment lives in this section (see js/curl.js). */
+    curl: true,
+    activity: {
+      name: "You're Facing the Graduation Jury", minutes: 5,
+      intro: "Use the data from the <b>Live Data Lab</b> above (or the fictional study). Prepare a <b>60-second explanation</b>, then a classmate acts as jury and asks one hard question.",
+      kind: "jury",
+      tasks: ["What did you investigate?", "What do your findings show?", "What conclusion did you reach?", "What are the implications (and limitations)?"],
+      jury: ["Why did you test only one person / one bug?", "How do you know the difference is not chance?", "What result would have changed your conclusion?", "Who should not rely on your result?", "What would you do differently if you started again?"],
+      graduation: ["Evidence of competencies gained through internships and other projects", "A clear and convincing explanation", "A well-organised and readable portfolio", "The ability to answer jury questions accurately", "A professional presentation within 15–20 minutes"],
+      tip: "Answer within the evidence. If the data cannot answer the question, say so and name it as a limitation. Listen to the whole question before you answer.",
+    },
+    backup: {
+      name: "Backup: Repair the thesis", minutes: 5,
+      intro: "Find the four mistakes in this extract (fictional data) and say how to fix them. 3 min find, 2 min reveal & score.",
+      extract: `<p class="muted">Extract from "Does an AI Coding Assistant Speed Up Debugging?" (fictional)</p>
+        <p><b>Introduction.</b> AI coding assistants are now used by most IT students (Smith, Jones, Patel, & Lee, 2023). Brown (2021) argues that they reduce frustration during debugging.</p>
+        <p><b>Results.</b> Forty students fixed the same bug. Mean debugging time was 48 minutes without an assistant and 45 minutes with one (see the chart below). The difference was not statistically significant (p = .41).</p>
+        <div id="bad-chart"></div>
+        <p>Participants were second-year students recruited by email. Each one completed the task alone in a lab.</p>
+        <p><b>Conclusion.</b> AI coding assistants make students much better programmers. Therefore, universities should make them mandatory. A survey of 500 professional developers also confirms this.</p>
+        <p><b>References</b><br>Smith, J., Jones, K., Patel, R., & Lee, S. (2023). Student use of AI coding tools. <i>Journal of Computing Education, 12</i>(2), 44–58.</p>`,
+      checklist: ["Citation problem found (APA in-text and reference list)", "Paragraph in the wrong place found", "Misleading or badly labelled chart found", "Unsupported conclusion found"],
+      answer: `<table class="tbl"><tr><th>Problem</th><th>What is wrong</th><th>Fix</th></tr>
+        <tr><td>Citation</td><td>Four authors → APA uses "et al." from the first citation. Brown (2021) is cited but missing from the reference list.</td><td>(Smith et al., 2023). Add Brown (2021) or remove it.</td></tr>
+        <tr><td>Misplaced paragraph</td><td>The participants paragraph is method information but appears after the results, with no link.</td><td>Move it to the Method section, before the Results.</td></tr>
+        <tr><td>Chart</td><td>Y-axis starts at 40, so a 3-minute difference (~6%) looks like a third. No number or title; text says "the chart below".</td><td>Axis from 0, label "Mean debugging time (minutes)", <b>Figure 1</b> <i>Mean Debugging Time With and Without an AI Coding Assistant</i>. "As Figure 1 shows, the difference was small."</td></tr>
+        <tr><td>Conclusion</td><td>"Much better programmers" and "mandatory" are not supported; "therefore" fakes logic; the survey is new, uncited evidence; no limitations or future research.</td><td>See repaired version.</td></tr></table>
+        <p><b>Repaired conclusion:</b> In this study of 40 students, those who used an AI coding assistant fixed the bug about three minutes faster on average (45 vs. 48 minutes), but the difference was not statistically significant. This study therefore found no clear evidence that the assistant improves debugging speed. The result is limited to one bug, one lab session, and second-year students. Future research should use several bugs of different difficulty and also measure whether students understand the fix they apply.</p>`,
+    },
+  },
+
+  /* ============================ CONCLUSION ============================ */
+  {
+    id: "end", type: "info", nav: "Conclusion", start: 73, minutes: 2, part: 0,
+    host: [1, 2, 3, 4, 5, 6],
+    title: "What you take with you",
+    lead: "Whether it's an email to an angry client or a thesis in front of a jury: <b>say the main thing early, support it, own it, and propose the next step.</b>",
+    blocks: [
+      { h: "Today's winner", html: `<div id="podium"></div>` },
+      { h: "Next", html: `<p>Press <b>Next</b> for the <b>Summary notes</b> (the 📄 at the end of the timeline) and print or save them as PDF. Every term from today is on one page.</p>` },
+    ],
+  },
+  ],
+
+  /* ===================== SUMMARY NOTES (handout) ===================== */
+  summary: [
+    { part: "Part 1 · Workplace", rows: [
+      ["Subject Line Clarity (M1)", "Topic + status in a few words.", "Could the reader find this email in a search next month?"],
+      ["Appropriate Salutations (M1)", "Match the audience and formality.", "Did I use the right name and greeting?"],
+      ["Professional Tone (M1)", "Calm, neutral, respectful.", "Would I be fine if my manager forwarded this?"],
+      ["Purpose Statement (M1)", "Say why you write in the first sentence.", "Is the purpose in line 1?"],
+      ["Formal Language (M1)", "No slang, no emoji, full words.", "Any 'gonna', 'lol', '!!!'?"],
+      ["Conciseness (M2)", "Cut filler words.", "Can I delete a sentence without losing meaning?"],
+      ["Paragraph Structure (M2)", "One idea per paragraph: what, why, plan, ask.", "Is each paragraph one idea?"],
+      ["Active vs. Passive (M2)", "Say who does what.", "Am I hiding behind 'mistakes were made'?"],
+      ["Proper Formatting (M2)", "Short paragraphs, bullets, bold deadline.", "Can it be scanned in 20 seconds?"],
+      ["Grammar & Spelling (M2)", "Errors cost credibility.", "Did I proofread once, out loud?"],
+      ["Politeness & Courtesy (M3)", "Soften the hit to 'face' – polite, not fake.", "Polite without over-apologising?"],
+      ["Clear Call to Action (M3)", "What, who, by when. One ask per email.", "Is the ask in the first and last paragraph?"],
+      ["Email Signature (M3)", "Name, role, company, contact. Clean.", "Can a stranger reach me from it?"],
+      ["Responding Promptly (M3)", "Acknowledge fast, answer fully later, right channel.", "Did I give a time frame?"],
+      ["Tact – TECH (M3)", "Timely, Empathetic, Clear, Honest + bring a plan.", "Bad news early, owned, with a next step?"],
+    ]},
+    { part: "Part 2 · Thesis", rows: [
+      ["Research Question / Hypothesis (M4)", "FINER. H0 and H1. Testable.", "Can my question be answered with my resources?"],
+      ["Thesis Statement (M4)", "Clear, specific, arguable, focused.", "Could someone disagree with it?"],
+      ["Literature Review (M4)", "Themes + synthesis, not a list.", "Am I connecting sources, or just listing them?"],
+      ["Formal Academic Tone (M4)", "No 'you', no value judgements, precise.", "Any 'really', 'amazing', 'basically'?"],
+      ["Structure (M4)", "Intro → body → conclusion; paragraph = claim + evidence + link.", "Does every paragraph link back to my argument?"],
+      ["Evidence & Citations (M5)", "Every borrowed claim gets a source.", "Is every number cited?"],
+      ["Paraphrasing vs. Quoting (M5)", "New words AND new structure, still cite.", "Would it pass a side-by-side check?"],
+      ["Avoiding Plagiarism (M5)", "Credit every idea, track sources while reading.", "Do I know where each idea came from?"],
+      ["Critical Analysis vs. Summary (M5)", "What + so what + how strong.", "Did I evaluate, not just repeat?"],
+      ["APA Referencing (M5)", "Author–date in text, full entry in list.", "& vs and, et al., DOI, italics correct?"],
+      ["Argument Development (M6)", "Claim + grounds + warrant; qualifier + rebuttal.", "Can I say why each piece of evidence proves the claim?"],
+      ["Logical Flow & Coherence (M6)", "One idea per paragraph; known → new.", "Reverse outline: does each paragraph support the main idea?"],
+      ["Transition Sentences (M6)", "A transition is a logical claim.", "Every 'however' a contrast, every 'therefore' a cause?"],
+      ["Data Presentation (M6)", "Table = exact values, figure = pattern. Number, title, refer.", "Bar chart from zero? Axes labelled with units?"],
+      ["Conclusion & Implications (M6)", "Answer, so what, limitations, future research.", "No new evidence? Claim not stronger than data?"],
+    ]},
+  ],
+
+  references: [
+    "Austin Peay State University Writing Center. (n.d.). Argumentative essay handout.",
+    "Blinn College Bryan Writing Center. (n.d.). Toulmin argument.",
+    "Boise State University Writing Center. (2023). Quick guide to professional emails. Boise State University.",
+    "Brown, P., & Levinson, S. C. (1987). Politeness: Some universals in language usage. Cambridge University Press. https://doi.org/10.1017/CBO9780511813085",
+    "Correll, M., Bertini, E., & Franconeri, S. (2020). Truncating the y-axis: Threat or menace? CHI 2020. https://arxiv.org/abs/1907.02035",
+    "Exclaimer. (2026). When it matters: How people really communicate.",
+    "Giurge, L. M., & Bohns, V. K. (2021). You don't need to answer right away! Organizational Behavior and Human Decision Processes, 167, 114–128. https://doi.org/10.1016/j.obhdp.2021.08.002",
+    "McGill University. (n.d.). The oral defence.",
+    "Occidental College Writing Center. (2018). The research process: How to start writing.",
+    "Oklahoma State University Spears School of Business. (n.d.). Email communication guide.",
+    "Onuoha, L. (2026, February 9). Effective strategies for communicating bad news. University of Maryland, Project Management Center for Excellence.",
+    "Ontario Institute for Studies in Education. (n.d.). How to write cohesively. University of Toronto.",
+    "Penn State College of Earth and Mineral Sciences. (n.d.). E-mail etiquette. Style for Students Online.",
+    "Purdue University Online Writing Lab. (n.d.). APA tables and figures; Toulmin argument; Transitional devices; Email etiquette.",
+    "Rice, M., White, E., & Bircher, J. (n.d.). Coherence and flow: From old to new information. Yale Poorvu Center.",
+    "Robert Half. (n.d.). Email signature etiquette: The good, the bad and the unnecessary.",
+    "San José State University Writing Center. (2021). Conclusion section for research papers.",
+    "Texas A&M University Writing Center. (n.d.). Arguments; Dissertation defense.",
+    "Tyler, J. R., & Tang, J. C. (2003). When can I expect an email response? ECSCW 2003 (pp. 239–258). https://doi.org/10.1007/978-94-010-0068-0_13",
+    "University College Dublin Writing Centre. (n.d.). Conclusions.",
+    "University of Melbourne. (n.d.). Writing the conclusion.",
+    "University of North Carolina Writing Center. (n.d.). Conclusions; Transitions; Literature reviews.",
+    "University of Oklahoma Writing Center. (n.d.). Reverse outline.",
+    "Yang, B. W., Vargas Restrepo, C., Stanley, M. L., & Marsh, E. J. (2021). Truncating bar graphs persistently misleads viewers. Journal of Applied Research in Memory and Cognition, 10(2), 298–311. https://doi.org/10.1016/j.jarmac.2020.10.002",
+    "Member 4 sources: Medium (FINER research questions); Scribbr (hypothesis); ThesisAI (thesis statement); UNC Writing Center (literature reviews); Antioch University (academic tone); Epic Essay (essay format).",
+    "<span class='ph'>[PLACEHOLDER – add references for Members 1, 2 and 5]</span>",
+  ],
+};

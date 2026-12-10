@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Say It Clearly – Flipped Classroom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/rigs/member1/head.png">
+  <link rel="stylesheet" href="css/style.css?v=4">
+</head>
+<body>
+  <!-- One fixed 1600×900 deck, scaled to fit the screen: nothing ever scrolls. -->
+  <div id="viewport">
+    <div id="deck" class="deck p0">
+      <header class="top">
+        <button class="vhs" id="sessionToggle" title="Start / pause the 75-minute session clock">
+          <span class="rec">▶</span><span id="sessState">PAUSE</span><b id="sessionClock">00:00</b>
+        </button>
+        <button class="ghost" id="sessionReset" title="Reset the session clock">↺</button>
+
+        <div class="timer" title="Phase timer: explain 3 · activity 5 · discuss 2">
+          <span id="phaseLabel">TIMER</span>
+          <b id="phaseClock">--:--</b>
+          <button data-phase="Explain" data-min="3">3</button>
+          <button data-phase="Activity" data-min="5">5</button>
+          <button data-phase="Discuss" data-min="2">2</button>
+          <button id="phaseStop" title="Stop timer">■</button>
+        </div>
+
+        <div id="scoreboard" class="scoreboard"></div>
+      </header>
+
+      <main id="view" class="view"></main>
+
+      <footer class="bottom">
+        <button id="prevBtn" class="nav-btn" title="Back (←)">◀</button>
+        <nav id="timeline" class="timeline"></nav>
+        <div id="stepper" class="stepper"></div>
+        <button id="nextBtn" class="nav-btn next" title="Next (→ / Space)">Next ▶</button>
+      </footer>
+
+      <div id="modal" class="modal"><div class="sheet">
+        <button class="x" title="Close (Esc)">✕</button>
+        <div class="kicker" id="modalKicker"></div>
+        <div class="body fit" id="modalBody"></div>
+      </div></div>
+      <div id="toast" class="toast"></div>
+    </div>
+  </div>
+
+  <!-- print-only handout (filled when you press Print on the summary) -->
+  <div id="print"></div>
+
+  <script>window.ASSET_V = 4; /* bump after rebuilding images so browsers reload them */</script>
+  <script src="js/rigs.js?v=4"></script>
+  <script src="js/frames.js?v=4"></script>
+  <script src="js/cast.js?v=4"></script>
+  <script src="js/content.js?v=4"></script>
+  <script src="js/skits.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
+  <script src="js/curl.js?v=4"></script>
+</body>
+</html>
