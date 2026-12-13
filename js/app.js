@@ -115,10 +115,20 @@
   let phase = null; // {label, end, total}
   function startPhase(label, minutes) {
     phase = { label, end: Date.now() + minutes * 60000, total: minutes * 60 };
-    $(".timer").classList.remove("done"); beep(520);
+    $(".timer").classList.remove("done"); $("#bigTimer").classList.remove("done"); beep(520); tick();
   }
   $$("[data-phase]").forEach((b) => (b.onclick = () => startPhase(b.dataset.phase, +b.dataset.min)));
   $("#phaseStop").onclick = () => { phase = null; tick(); };
+
+  /* big timer: the same phase timer as a full-screen pop-up, readable from the back of the room (button ⛶ or key T) */
+  const big = $("#bigTimer");
+  const openBig = () => { big.classList.add("on"); tick(); };
+  const closeBig = () => big.classList.remove("on");
+  $("#phaseBig").onclick = () => (big.classList.contains("on") ? closeBig() : openBig());
+  $(".x", big).onclick = closeBig;
+  big.onclick = (e) => { if (e.target === big) closeBig(); };
+  $$("[data-big]", big).forEach((b) => (b.onclick = () => startPhase(b.dataset.big, +b.dataset.min)));
+  $(".bt-stop", big).onclick = () => { phase = null; tick(); };
 
   function tick() {
     const s = sessionSeconds();
@@ -126,16 +136,18 @@
     $("#sessState").textContent = session.running ? "PLAY" : "PAUSE";
     $("#sessionToggle").classList.toggle("on", session.running);
     $("#sessionClock").classList.toggle("over", s > 75 * 60);
-    const tb = $(".timer");
+    const tb = $(".timer"), bt = $("#bigTimer");
     if (phase) {
       const left = Math.max(0, (phase.end - Date.now()) / 1000);
-      $("#phaseClock").textContent = mmss(Math.ceil(left));
-      $("#phaseLabel").textContent = phase.label.toUpperCase();
-      tb.classList.toggle("running", left > 30); tb.classList.toggle("low", left <= 30 && left > 0);
-      if (left <= 0) { tb.classList.remove("low", "running"); tb.classList.add("done"); beep(440, 0.25, 3); toast(`${phase.label} time is up!`); alarm("Time's up!"); phase = null; }
+      $("#phaseClock").textContent = $(".bt-clock", bt).textContent = mmss(Math.ceil(left));
+      $("#phaseLabel").textContent = $(".bt-label", bt).textContent = phase.label.toUpperCase();
+      $(".bt-bar i", bt).style.width = `${(left / phase.total) * 100}%`;
+      [tb, bt].forEach((x) => { x.classList.remove("done"); x.classList.toggle("running", left > 30); x.classList.toggle("low", left <= 30 && left > 0); });
+      if (left <= 0) { [tb, bt].forEach((x) => { x.classList.remove("low", "running"); x.classList.add("done"); }); beep(440, 0.25, 3); toast(`${phase.label} time is up!`); alarm("Time's up!"); phase = null; }
     } else {
       $("#phaseClock").textContent = "--:--"; $("#phaseLabel").textContent = "TIMER";
-      tb.classList.remove("running", "low");
+      if (!bt.classList.contains("done")) { $(".bt-clock", bt).textContent = "--:--"; $(".bt-label", bt).textContent = "PICK A TIMER"; $(".bt-bar i", bt).style.width = "0"; }
+      [tb, bt].forEach((x) => x.classList.remove("running", "low"));
     }
   }
   setInterval(tick, 250);
@@ -148,12 +160,106 @@
     modal.classList.add("on");
     requestAnimationFrame(() => fit($("#modalBody")));
   }
-  function closeModal() { modal.classList.remove("on"); }
+  function closeModal() { modal.classList.remove("on", "tool"); }
+  /* modal with an interactive tool inside (no shrink-to-fit) */
+  function openTool(kicker, el) {
+    $("#modalKicker").textContent = kicker;
+    const body = $("#modalBody"); body.innerHTML = ""; body.style.fontSize = ""; body.appendChild(el);
+    modal.classList.add("on", "tool");
+  }
   $(".x", modal).onclick = closeModal;
   modal.onclick = (e) => { if (e.target === modal) closeModal(); };
   function revealBtn(label, html, after) {
     const b = h(`<button class="btn primary">👁 ${label}</button>`);
     b.onclick = () => { openModal(label, html); cheer(praise()); if (after) after(); };
+    return b;
+  }
+
+
+  /* ---------------- email checker (Members 2 & 3) ----------------
+     A team types (or pastes) its email; every check runs live. Which checks an activity uses is set in
+     js/content.js (activity.checker.checks). The checks are simple text rules: a helper for the discussion,
+     not a replacement for the peer checklist. */
+  const RX = {
+    filler: /\b(just|basically|actually|really|very|quite|in order to|with regards? to|i wanted to|quick email|might possibly|possibly|maybe|kind of|sort of|as you know|at this point in time|due to the fact that)\b/gi,
+    jargon: /\b(API|401|404|500|tokens?|middleware|race condition|regression|auth|endpoint|deploy(?:ment)?|UI|refactor(?:ing)?|merge|repo|hotfix|stack ?trace|null pointer)\b/g,
+    passive: /\b(?:is|are|was|were|be|been|being)\s+(?:\w+ly\s+)?(?:\w+ed|done|made|found|given|taken|seen|told|sent|built|put|known|shown|written|broken|chosen|held)\b/gi,
+    spelling: /\b(alot|the fix are|their is|loggin|recieve[ds]?|definately|wich|untill|seperate|occured|tommorow|adress|wether|accomodate)\b|\b(\w+)\s+\2\b/gi,
+    delay: /\b(not be ready|won'?t be ready|will not be ready|delay(?:ed)?|late|miss(?:ed)?|postpone[ds]?|moved?|new (?:release |delivery )?date|not on track|behind)\b/i,
+    request: /\b(could you|can you|would you|please|i need|we need)\b/i,
+    time: /\b(today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2}[:.]\d{2}|\d{1,2}\s?(?:am|pm)|end of (?:the )?(?:day|week)|\d{1,2} (?:january|february|march|april|may|june|july|august|september|october|november|december))\b/i,
+    sorry: /\b(sorry|apologi[sz]e|apologies)\b/gi,
+    blame: /\b(their fault|not our fault|(?:his|her|their) mistake|because of (?:daan|him|her|them|the backend team|the other team)|blame|mistakes were made)\b/i,
+    aggressive: /(as i (?:already )?(?:said|mentioned|wrote)|per my (?:last|previous) (?:e-?mail|message)|as previously stated|i already asked|still waiting|!!+|\?\?+)/i,
+    plan: /\b(plan|next step|we will|we'?ll|i will|i'?ll|deliver on|propose|by (?:monday|tuesday|wednesday|thursday|friday)|i can come|instead)\b/i,
+    signoff: /^\s*(kind regards|best regards|warm regards|regards|best|thanks(?: a lot)?|thank you|cheers|sincerely)\b[ ,!.]*$/i,
+    greeting: /^\s*(hi|hello|dear|hey|good (?:morning|afternoon))\b[^!?]{0,40}$/i,
+  };
+  const words = (t) => t.match(/[A-Za-zÀ-ÿ0-9'’-]+/g) || [];
+  const count = (t, rx) => (t.match(new RegExp(rx.source, rx.flags.includes("g") ? rx.flags : rx.flags + "g")) || []).length;
+  function parseEmail(raw) {
+    let lines = raw.replace(/\r/g, "").split("\n");
+    const subj = lines.find((l) => /^\s*subject\s*:/i.test(l)) || "";
+    lines = lines.filter((l) => l !== subj);
+    const so = lines.findIndex((l) => RX.signoff.test(l));
+    const sign = so >= 0 ? lines.slice(so).filter((l) => l.trim()) : [];
+    if (so >= 0) lines = lines.slice(0, so);
+    const gi = lines.findIndex((l) => l.trim());
+    if (gi >= 0 && RX.greeting.test(lines[gi])) lines = lines.slice(gi + 1);
+    const text = lines.join("\n").trim();
+    return { subj, sign, text, sentences: text.split(/(?<=[.!?])\s+/).filter((x) => x.trim()), paras: text.split(/\n+/).filter((x) => x.trim()) };
+  }
+  const CHECKS = {
+    early: (e) => { const first = e.sentences.slice(0, 2).join(" "); const ok = RX.delay.test(first) || RX.request.test(first);
+      return [ok, ok ? "The main point is in the first two sentences." : "Put the main point (the delay or your request) in the first two sentences."]; },
+    words: (e, c) => { const n = words(e.text).length; return [n > 0 && n <= c.maxWords, `${n} words (max ${c.maxWords}, without greeting and sign-off).`]; },
+    filler: (e) => { const n = count(e.text, RX.filler); return [n === 0, n ? `${n} filler word${n > 1 ? "s" : ""}: delete them.` : "No filler words."]; },
+    jargon: (e, c) => { const n = count(e.text, RX.jargon); return [n === 0, n ? `${n} technical term${n > 1 ? "s" : ""} ${c.reader ? "for " + c.reader : ""}: replace, don't explain.` : "No jargon for this reader."]; },
+    passive: (e) => { const n = count(e.text, RX.passive);
+      return [n <= 2, !n ? "Active voice: clear who does what." : n <= 2 ? `${n} passive phrase${n > 1 ? "s" : ""}: fine if on purpose (who does it doesn't matter).` : `${n} passive phrases: is it clear who does what?`]; },
+    spelling: (e) => { const n = count(e.subj + " " + e.text, RX.spelling); return [n === 0, n ? `${n} spelling or grammar trap${n > 1 ? "s" : ""} found.` : "No common spelling traps found (still read it aloud!)."]; },
+    paragraphs: (e) => { const long = e.paras.some((p) => words(p).length > 45); const ok = e.paras.length >= 3 && !long;
+      return [ok, ok ? `${e.paras.length} short paragraphs: easy to scan.` : long ? "A paragraph is longer than 45 words: split it." : "Use at least 3 short paragraphs (one idea each)."]; },
+    ask: (e) => { const ok = (/\?/.test(e.text) || RX.request.test(e.text)) && RX.time.test(e.text);
+      return [ok, ok ? "Clear ask with a deadline." : "End with a clear question and a deadline (what, who, by when)."]; },
+    sorry: (e) => { const n = count(e.text, RX.sorry); return [n <= 1, n > 1 ? `"Sorry" ${n} times: polite, not over-apologising.` : "Polite without over-apologising."]; },
+    blame: (e) => { const ok = !RX.blame.test(e.text); return [ok, ok ? "No blaming: you own it." : "Sounds like blaming someone: use \"we\" and own it."]; },
+    aggressive: (e) => { const ok = !RX.aggressive.test(e.text); return [ok, ok ? "Friendly tone." : "Sounds passive-aggressive (\"as I already said\", \"!!\"): rephrase."]; },
+    plan: (e) => { const ok = RX.plan.test(e.text); return [ok, ok ? "Brings a plan or next step." : "Add a plan or next step."]; },
+    signature: (e) => { const ok = e.sign.length >= 2; return [ok, ok ? "Sign-off with your name." : "Add a sign-off and your name (and role for a client)."]; },
+  };
+  const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  function highlight(raw) {
+    let html = esc(raw);
+    [["spelling", "m-sp"], ["passive", "m-pa"], ["jargon", "m-ja"], ["filler", "m-fi"]].forEach(([k, cls]) => {
+      html = html.replace(new RegExp(RX[k].source, RX[k].flags.includes("g") ? RX[k].flags : RX[k].flags + "g"), (m) => `<mark class="${cls}">${m}</mark>`);
+    });
+    return html.replace(/\n/g, "<br>");
+  }
+  function checkerBtn(a) {
+    const c = a.checker;
+    const b = h(`<button class="btn sun">🔍 Email checker</button>`);
+    b.onclick = () => {
+      const el = h(`<div class="checker">
+        <div class="ck-left"><textarea spellcheck="true" placeholder="Type or paste your team's email here…&#10;&#10;Subject: …&#10;Hi …,&#10;…&#10;Kind regards,&#10;Name"></textarea>
+          <div class="ck-legend"><mark class="m-fi">filler</mark><mark class="m-ja">jargon</mark><mark class="m-pa">passive</mark><mark class="m-sp">spelling</mark></div>
+          <div class="ck-preview"></div></div>
+        <div class="ck-right"><div class="ck-score"></div><ul class="ck-list"></ul></div></div>`);
+      const ta = $("textarea", el);
+      let passed = 0;
+      const run = () => {
+        const e = parseEmail(ta.value), empty = !ta.value.trim();
+        const res = c.checks.map((k) => (CHECKS[k] ? CHECKS[k](e, c) : [false, k]));
+        passed = empty ? 0 : res.filter((r) => r[0]).length;
+        $(".ck-list", el).innerHTML = res.map(([ok, note]) => `<li class="${empty ? "" : ok ? "ok" : "no"}">${empty ? "·" : ok ? "✓" : "✗"} ${note}</li>`).join("");
+        $(".ck-score", el).innerHTML = empty ? `Reader: <b>${c.reader || "your reader"}</b>` : `<b>${passed}</b> / ${res.length} checks passed`;
+        $(".ck-preview", el).innerHTML = empty ? "" : highlight(ta.value);
+      };
+      ta.oninput = run; run();
+      $(".ck-right", el).appendChild(awardBox(() => passed, "Give these points"));
+      openTool("Email checker", el);
+      setTimeout(() => ta.focus(), 50);
+    };
     return b;
   }
 
@@ -206,7 +312,7 @@
     const st = new Cast.Stage(host, sk.backdrop || (p.part === 2 ? "campus" : "office"));
     const name = (m) => (sk.names ? C.members[m].name : undefined);
     Object.entries(sk.cast || {}).forEach(([m, o]) => st.add(+m, { ...o, hidden: true, name: name(+m) }));
-    JSON.stringify(sk.script).replace(/"(?:enter|walk|exit|place|say|jump|hop|shake|spin|nod|mood|outfit|prop|clearProps|victory|knockdown)":\[?(\d)/g,
+    JSON.stringify(sk.script).replace(/"(?:enter|walk|exit|place|say|jump|hop|shake|spin|nod|mood|outfit|prop|clearProps|victory|knockdown|pose)":\[?(\d)/g,
       (all, m) => { st.add(+m, { hidden: true, x: -20, name: name(+m) }); return all; });
     st.reset = () => {
       Object.entries(st.cast).forEach(([m, r]) => {
@@ -216,6 +322,7 @@
           r.el.querySelector(".outfit").src = `assets/rigs/member${m}/outfit.png${V}`;
           r.el.querySelector(".body").src = `assets/rigs/member${m}/body.png${V}`;
         }
+        if (r.framed) r.idle();
       });
     };
     st.final = () => {
@@ -312,7 +419,7 @@
         const right = h(`<div class="col"></div>`);
         right.appendChild(checklist(a.checklist));
         const extra = `${a.point ? `<p class="point"><b>What to point out:</b> ${a.point}</p>` : ""}${a.discuss ? `<p class="point"><b>Discuss:</b> ${a.discuss.join(" · ")}</p>` : ""}${a.bridge ? `<p class="point"><b>Bridge:</b> ${a.bridge}</p>` : ""}`;
-        right.appendChild(actions([revealBtn("Reveal model rewrite", `<div class="mail">${a.answer}</div>${extra}`)]));
+        right.appendChild(actions([a.checker && checkerBtn(a), revealBtn("Reveal model rewrite", `<div class="mail">${a.answer}</div>${extra}`)]));
         body.appendChild(right);
       }
 
@@ -321,7 +428,7 @@
         body.appendChild(h(`<div class="col fit">${intro}${a.cards.map((c) => `<div class="card scenario"><div class="card-k">${c.label}</div><p>${c.html}</p></div>`).join("")}</div>`));
         const right = h(`<div class="col"></div>`);
         right.appendChild(checklist(a.checklist));
-        right.appendChild(actions(a.answers.map((x) => revealBtn(x.label, `<div class="mail">${x.html}</div><p class="point"><b>What to point out:</b> ${x.point}</p>`))));
+        right.appendChild(actions([a.checker && checkerBtn(a), ...a.answers.map((x) => revealBtn(x.label, `<div class="mail">${x.html}</div><p class="point"><b>What to point out:</b> ${x.point}</p>`))]));
         body.appendChild(right);
       }
 
@@ -362,6 +469,84 @@
   }
   const actions = (items) => { const el = h(`<div class="actions"></div>`); items.forEach((x) => x && el.appendChild(x)); return el; };
   const future = (p) => h(`<div class="future"><b>USE IT LATER</b><span>${p.future}</span></div>`);
+
+
+  /* final buzzer quiz: one question per Next press. A team buzzes (click its name or press 1–4), then click
+     the option it says (or press A–D). Right: +1. Wrong: that team is out for this question, others can steal. */
+  function quizSlide(p) {
+    const Q = p.questions, n = Q.length, LET = "ABCD";
+    let idx = 0, root = null, cur = null, out = new Set(), done = false, timer = null, t0 = 0;
+    const keys = (e) => {
+      if (!root || !root.isConnected) return document.removeEventListener("keydown", keys);
+      if (e.target.closest?.("input, textarea, [contenteditable=true]")) return;
+      const k = e.key.toUpperCase();
+      if ("1234".includes(k) && k) buzz(+k - 1);
+      else if (LET.includes(k) && k.length === 1) pick(LET.indexOf(k));
+    };
+    function bar() {
+      clearInterval(timer); t0 = Date.now();
+      timer = setInterval(() => {
+        if (!root || !root.isConnected) return clearInterval(timer);
+        const left = Math.max(0, p.seconds - (Date.now() - t0) / 1000);
+        const b = $(".qz-bar i", root); if (b) b.style.width = `${(left / p.seconds) * 100}%`;
+        if (left <= 0) { clearInterval(timer); if (!done) { beep(300, 0.2, 2); $(".qz-bar", root).classList.add("over"); } }
+      }, 100);
+    }
+    function teamsRow() {
+      $(".qz-teams", root).innerHTML = teams.map((t, i) => `<button class="qz-team ${cur === i ? "on" : ""} ${out.has(i) ? "out" : ""}" data-i="${i}"><kbd>${i + 1}</kbd>${t.name}</button>`).join("");
+      $$(".qz-team", root).forEach((b) => (b.onclick = () => buzz(+b.dataset.i)));
+    }
+    function buzz(i) {
+      if (done || out.has(i) || i >= teams.length) return;
+      cur = i; beep(980, 0.12); teamsRow();
+      $(".qz-status", root).innerHTML = `<b>${teams[i].name}</b> buzzed! Click their answer (or press A–D).`;
+    }
+    function pick(o) {
+      const q = Q[idx]; if (done || o >= q.options.length) return;
+      const opt = $$(".qz-opt", root)[o];
+      if (cur === null) { $(".qz-status", root).innerHTML = "First click the team that buzzed (or press 1–4)."; opt.classList.remove("nudge"); void opt.offsetWidth; opt.classList.add("nudge"); return; }
+      if (o === q.answer) {
+        opt.classList.add("right"); done = true; clearInterval(timer);
+        addPoints(cur, 1); finish(`<b>${teams[cur].name}</b> got it! +1`);
+      } else {
+        opt.classList.add("wrong"); beep(180, 0.3); alarm("Steal!");
+        out.add(cur); const who = teams[cur].name; cur = null; teamsRow();
+        if (out.size >= teams.length) finish("Nobody got it this time.");
+        else $(".qz-status", root).innerHTML = `Not ${LET[o]}, ${who}. <b>Other teams: steal it!</b>`;
+      }
+    }
+    function finish(msg) {
+      done = true; clearInterval(timer);
+      const q = Q[idx];
+      $$(".qz-opt", root)[q.answer].classList.add("right");
+      $(".qz-status", root).innerHTML = `${msg} <span class="qz-why">${q.why}</span>`;
+    }
+    function show(i) {
+      idx = i; cur = null; out = new Set(); done = false;
+      const q = Q[i];
+      $(".qz-q", root).innerHTML = `<span class="qz-n">Q${i + 1}<small>/${n}</small></span><span class="qz-from">${q.from}</span><div class="qz-text fit">${q.q}</div>`;
+      $(".qz-opts", root).innerHTML = q.options.map((o, j) => `<button class="qz-opt"><b>${LET[j]}</b><span>${o}</span></button>`).join("");
+      $$(".qz-opt", root).forEach((b, j) => (b.onclick = () => pick(j)));
+      $(".qz-status", root).innerHTML = "First team to shout <b>BUZZ!</b> answers. Click that team (or press 1–4).";
+      $(".qz-bar", root).classList.remove("over");
+      teamsRow(); bar(); fit($(".qz-text", root)); renderStepper();
+    }
+    return {
+      name: "Quiz", sub: () => [idx, n],
+      render(v, fromEnd) {
+        root = h(`<div class="s-quiz"></div>`); v.appendChild(root);
+        root.appendChild(head(`BUZZER QUIZ · ${p.minutes} MIN · KEYS 1–4 TEAMS, A–D ANSWERS`, p.title));
+        const reveal = h(`<button class="btn primary">👁 Reveal</button>`);
+        reveal.onclick = () => { if (!done) finish("Answer:"); };
+        $(".tools", root).appendChild(reveal);
+        root.appendChild(h(`<div class="qz-card"><div class="qz-q"></div><div class="qz-bar"><i></i></div><div class="qz-opts"></div></div>`));
+        root.appendChild(h(`<div class="qz-foot"><div class="qz-teams"></div><div class="qz-status"></div></div>`));
+        document.addEventListener("keydown", keys);
+        show(fromEnd ? n - 1 : 0);
+      },
+      step(d) { const j = idx + d; if (j < 0 || j >= n) return false; show(j); return true; },
+    };
+  }
 
   /* member 6 · live curl lab (full width; the gym coach lives inside it) */
   function labSlide(p) {
@@ -447,7 +632,8 @@
       if (p.backup) extra.push((last) => backupSlide(p, last));
       s.push(activitySlide(p, !extra.length));
       extra.forEach((f, i) => s.push(f(i === extra.length - 1)));
-    } else if (p.blocks && p.blocks.length) s.push(blocksSlide(p));
+    } else if (p.type === "quiz") s.push(quizSlide(p));
+    else if (p.blocks && p.blocks.length) s.push(blocksSlide(p));
     return s;
   }
 
@@ -472,8 +658,9 @@
   $("#prevBtn").onclick = () => go(-1);
   $("#nextBtn").onclick = () => go(1);
   document.addEventListener("keydown", (e) => {
-    if (e.target.closest("input, textarea, select, [contenteditable=true]")) return;
-    if (e.key === "Escape") return closeModal();
+    if (e.target.closest?.("input, textarea, select, [contenteditable=true]")) return;
+    if (e.key === "Escape") { closeBig(); return closeModal(); }
+    if (e.key === "t" || e.key === "T") return $("#phaseBig").click();
     if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); closeModal(); go(1); }
     if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); closeModal(); go(-1); }
   });
@@ -542,6 +729,7 @@
     if (window.CurlLab && window.CurlLab.unmount) window.CurlLab.unmount();
     closeModal();
     deck.className = `deck p${p.part}`;
+    document.body.className = `p${p.part}`;  // the page around the deck takes the same tint
     const v = $("#view"); v.innerHTML = "";
     v.className = "view"; void v.offsetWidth; v.classList.add("enter", dir < 0 ? "back" : "fwd");
     cur.slides[cur.i].render(v, dir < 0);

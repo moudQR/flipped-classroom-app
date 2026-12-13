@@ -144,6 +144,9 @@ window.CONTENT = {
       point: `The main point moved from the end to the first sentence. The jargon is gone, but the problem is still explained. "It was noticed" became "we found". The two language mistakes ("alot", "the fix are") are fixed. The message is less than half as long, and Sarah knows exactly what to do.`,
       discuss: ["What did you delete first? Was there anything you were afraid to delete?", "What would you add back if the reader was a backend developer?"],
       bridge: `Sarah now understands the problem and approves the new date. But the client still doesn't know. <b>How do you tell someone bad news without losing their trust?</b>`,
+      /* Email checker: a team types its rewrite and the app checks it live (see CHECKS in js/app.js). */
+      checker: { reader: "Sarah (project manager, not a developer)", maxWords: 80,
+        checks: ["early", "words", "filler", "jargon", "passive", "spelling", "paragraphs", "ask"] },
     },
   },
 
@@ -186,6 +189,8 @@ window.CONTENT = {
         { label: "Card A · The unhappy client", html: `You work at the IT company. The new login feature for the client was promised for this Friday. A bug in the payment integration means it will be one week late. The client already emailed yesterday asking <i>"Is everything on track?"</i> <b>Write the reply.</b>` },
         { label: "Card B · The silent colleague", html: `You need the API documentation from Daan in the backend team to fix the bug. You asked him on Monday. It's now Thursday, no answer, and the client deadline depends on it. <b>Write the follow-up.</b>` },
       ],
+      checker: { reader: "the client (Card A) or Daan (Card B)",
+        checks: ["early", "sorry", "blame", "aggressive", "ask", "plan", "signature", "spelling"] },
       checklist: ["Polite but not over-apologising", "Clear call to action: what, who, by when", "Bad news early in the email, not hidden at the bottom", "Owns it, no blaming another team or person", "Brings a plan or next step", "Professional signature"],
       answers: [
         { label: "Model answer · Card A", html: `<p><b>Subject:</b> Login feature: new delivery date 21 November</p><p>Dear Ms. Jansen,</p><p>Thank you for checking in. I have to let you know that the login feature will not be ready this Friday. During testing we found a bug in the payment integration, and we don't want to deliver something that could fail for your users.</p><p>I understand this affects your planning, and I'm sorry for that. Our plan is to fix and test the bug this week and deliver on Friday 21 November. I'll send you a short progress update on Wednesday.</p><p>Could you let me know by Monday if the new date works for you, or if we should plan a short call to discuss it?</p><p>Kind regards,<br>[First name] [Last name]<br>IT Intern, Development Team<br>[Company] | [phone]</p>`,
@@ -445,6 +450,37 @@ window.CONTENT = {
         <tr><td>Conclusion</td><td>"Much better programmers" and "mandatory" are not supported; "therefore" fakes logic; the survey is new, uncited evidence; no limitations or future research.</td><td>See repaired version.</td></tr></table>
         <p><b>Repaired conclusion:</b> In this study of 40 students, those who used an AI coding assistant fixed the bug about three minutes faster on average (45 vs. 48 minutes), but the difference was not statistically significant. This study therefore found no clear evidence that the assistant improves debugging speed. The result is limited to one bug, one lab session, and second-year students. Future research should use several bugs of different difficulty and also measure whether students understand the fix they apply.</p>`,
     },
+  },
+
+  /* ========================= FINAL BUZZER QUIZ ========================= */
+  {
+    id: "quiz", type: "quiz", nav: "Buzzer quiz", start: 68, minutes: 5, part: 0,
+    host: [1, 2, 3, 4, 5, 6],
+    title: "Final Buzzer Quiz",
+    lead: "Ten quick questions about everything from today. <b>The first team to shout \"BUZZ!\" answers.</b> Right: <b>+1</b>. Wrong: the other teams can steal it.",
+    seconds: 20,
+    questions: [
+      { from: "M2", q: "What does <b>BLUF</b> mean?", options: ["Bold Lines Under Formatting", "Bottom Line Up Front", "Brief, Logical, Useful, Friendly", "Bug, Log, Update, Fix"], answer: 1,
+        why: "Start with the key information, then give the details: main point → reason → status → next step." },
+      { from: "M2", q: "Which sentence is in the <b>active</b> voice?", options: ["The bug is being fixed.", "It was decided that the release will be moved.", "The backend team is fixing the bug.", "Mistakes were made."], answer: 2,
+        why: "The subject does the action, so it is clear who does what." },
+      { from: "M3", q: "In the <b>TECH</b> framework for bad news, what does the <b>H</b> stand for?", options: ["Helpful", "Honest", "Humble", "Happy"], answer: 1,
+        why: "Timely, Empathetic, Clear, Honest: take responsibility for what was in your control, no blaming." },
+      { from: "M3", q: "Which one is a <b>clear call to action</b>?", options: ["Let me know what you think.", "Thanks in advance!", "Could you confirm by Thursday 12:00 if we can move the release to 15 January?", "Hope this helps."], answer: 2,
+        why: "What, who and by when, in one ask." },
+      { from: "M4", q: "Which thesis topic is the <b>most researchable</b>?", options: ["The Use of Artificial Intelligence in IT", "Why AI Is Better Than Traditional Programming", "The Impact of AI Coding Assistants on Debugging Performance Among IT Students", "AI and the Future"], answer: 2,
+        why: "Specific population, measurable outcome, feasible (FINER). The others are too broad or assume the answer." },
+      { from: "M4", q: "Which word does <b>not</b> belong in a formal academic text?", options: ["consequently", "participants", "amazing", "suggests"], answer: 2,
+        why: "Avoid informal adjectives and value judgements (amazing, fantastic, incredible)." },
+      { from: "M5", q: "Keeping the original sentence and only swapping a few words for synonyms is called…", options: ["paraphrasing", "patchwriting", "synthesis", "quoting"], answer: 1,
+        why: "Patchwriting is not a paraphrase. In a thesis it counts as plagiarism (Howard, 1995)." },
+      { from: "M5", q: "In the <b>CRAAP</b> test, what does the <b>P</b> stand for?", options: ["Peer review", "Publisher", "Purpose", "Proof"], answer: 2,
+        why: "Purpose: does someone want to sell you something? (Meriam Library, 2010)" },
+      { from: "M6", q: "A bar chart's y-axis starts at <b>40</b> instead of 0. What happens?", options: ["Nothing, the numbers are the same", "The difference looks bigger than it really is", "The difference looks smaller", "It becomes a table"], answer: 1,
+        why: "Truncated bar charts make differences look larger (Yang et al., 2021). Start bar charts at zero." },
+      { from: "M6", q: "What does <b>not</b> belong in your thesis conclusion?", options: ["The answer to the research question", "Limitations", "New evidence", "Future research"], answer: 2,
+        why: "New evidence belongs in the earlier chapters. The conclusion answers, explains the so-what, admits limits and points forward." },
+    ],
   },
 
   /* ============================ CONCLUSION ============================ */

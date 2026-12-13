@@ -23,11 +23,12 @@ OUT = ROOT / "assets" / "rigs"
 
 # Boxes are (left, top, right, bottom) on the sheet. Lists = pieces kept at their sheet positions.
 SPEC = {
-    1: dict(body=(83, 138, 584, 1094), neck=548, shoes={"outfit": (1, (640, 1330, 1160, 1520))},
-            outfit=[(1195, 244, 1688, 1072)], special=[(1758, 346, 2273, 1103)],
-            face_scale=0.8, face_from=0.36, faces=[(1234, 1223, 1565, 1536), (1600, 1223, 1932, 1536), (1965, 1222, 2296, 1536)],
-            extras={"watch": (706, 817, 826, 1314), "badge": (856, 856, 1132, 1201), "shades": (818, 1227, 1127, 1308)}),
-    2: dict(body=(79, 263, 570, 1336), neck=600,
+    # new sheet (Dec 2026): the base body is drawn already wearing the suit ("clothed"), so outfit 1 needs no fitting
+    1: dict(body=(64, 228, 624, 1596), neck=682, clothed=True,
+            outfit=[(1265, 256, 1794, 1140)], special=[(1863, 364, 2415, 1174)],
+            face_scale=0.8, face_over=True, faces=[(1304, 1294, 1664, 1633), (1695, 1294, 2053, 1633), (2083, 1293, 2439, 1633)],
+            extras={"watch": (746, 864, 879, 1398), "badge": (905, 905, 1204, 1278), "shades": (865, 1299, 1199, 1392)}),
+    2: dict(body=(79, 263, 570, 1336), neck=600, fist=0.53,
             outfit=[(1169, 282, 1691, 1054)], special=[(1745, 257, 2279, 1054)],
             faces=[(1164, 1145, 1519, 1478), (1543, 1145, 1899, 1478), (1917, 1145, 2273, 1479)],
             extras={"cap": (698, 900, 1042, 1109), "diploma": (661, 1304, 833, 1464), "backpack": (863, 1292, 1066, 1489)}),
@@ -40,7 +41,7 @@ SPEC = {
             faces=[(680, 206, 1114, 597), (690, 690, 1103, 1087)],
             extras={"ball": (1692, 873, 1872, 1053), "backpack": (1659, 361, 1866, 580)}),
     5: dict(body=(116, 220, 565, 1164), neck=611,
-            shoes={"outfit": (6, (640, 1330, 1160, 1520)), "special": (1, (640, 1330, 1160, 1520))},
+            shoes={"outfit": (6, (640, 1330, 1160, 1520)), "special": (1, (700, 1430, 1200, 1600))},
             outfit=[(1219, 258, 1661, 638), (1247, 664, 1643, 1089)], special=[(1787, 470, 2245, 980)],
             special_head=(1893, 252, 2140, 425),
             faces=[],
@@ -51,6 +52,12 @@ SPEC = {
             extras={"sword": (702, 741, 830, 1280), "shield": (855, 856, 1132, 1201)}),
 }
 
+# outfits whose (long) sleeves are anchored to the wrists so the hands come out of the cuffs.
+# Short sleeves (rolled shirt, maid dress) and outfits with their own hands keep the plain chest-width fit.
+ANCHOR = {(4, "outfit"), (5, "outfit"), (6, "outfit")}
+# outfits whose forearms / hands are slid sideways to hang from the sleeve openings
+MOVE_ARMS = ANCHOR | {(3, "outfit"), (5, "special")}
+
 # outfits that already have their own hands / arms / legs drawn in: the body is hidden completely
 COVERED = {(1, "special"), (2, "special"), (3, "special"), (4, "special"), (6, "special")}
 
@@ -58,8 +65,20 @@ PAD = 40  # transparent margin around the canvas
 SCALE = 0.5  # export size (all layers scaled the same, so they stay aligned)
 
 
-def save(img, path):
-    img.resize((round(img.width * SCALE), round(img.height * SCALE)), Image.LANCZOS).save(path, optimize=True)
+def save(img, path, specks=60):
+    """Scale down and save. Tiny detached specks (stray pixels from cutting / scaling) are removed."""
+    img = img.resize((round(img.width * SCALE), round(img.height * SCALE)), Image.LANCZOS)
+    if specks and not path.name.startswith(("head", "face", "extra")):
+        al = np.asarray(img.split()[3]).copy()
+        lab, n = ndimage.label(al > 40)
+        if n:
+            sz = ndimage.sum(al > 40, lab, range(1, n + 1))
+            objs = ndimage.find_objects(lab)
+            thin = lambda sl: min(sl[0].stop - sl[0].start, sl[1].stop - sl[1].start) <= 8
+            small = np.isin(lab, [i + 1 for i, z in enumerate(sz) if z < specks or (z < 400 and thin(objs[i]))]) | ((al <= 40) & (ndimage.binary_dilation(lab > 0, iterations=1) == 0))
+            al[small] = 0
+            img.putalpha(Image.fromarray(al))
+    img.save(path, optimize=True)
 
 
 def mask_of(rgb):
@@ -128,8 +147,40 @@ def landmarks(b, neck):
     cx = (l + r) // 2
     foot_row = feet - int(H * 0.035)
     feet_runs = sorted(sorted(runs(b[foot_row]), key=lambda r: r[1] - r[0], reverse=True)[:2])
-    return dict(neck=neck, feet=feet, H=H, chest_l=l, chest_r=r, cx=cx, feet_runs=feet_runs,
+    # fists: the widest point of each arm between 30% and 68% of the body height
+    fists = []
+    for side in (0, 1):
+        best = None
+        for y in range(neck + int(H * 0.3), neck + int(H * 0.68)):
+            xs = np.flatnonzero(b[y])
+            if not len(xs): continue
+            v = xs.min() if side == 0 else -xs.max()
+            if best is None or v < best[0]: best = (v, y)
+        fists.append(best[1])
+    return dict(neck=neck, feet=feet, H=H, chest_l=l, chest_r=r, cx=cx, feet_runs=feet_runs, fists=fists,
                 waist=neck + int(H * 0.5), ankle=feet - int(H * 0.075))
+
+
+def cuff_row(a):
+    """Row where the sleeves end on a garment piece: the outer edge jumps inward (sleeve -> body of the garment)."""
+    h, w = a.shape
+    lx = np.array([np.flatnonzero(r).min() if r.any() else w for r in a])
+    rx = np.array([np.flatnonzero(r).max() if r.any() else -1 for r in a])
+    res = []
+    for e, sign in ((lx, 1), (rx, -1)):
+        c = h - 1
+        for y in range(int(h * 0.25), h - 1):
+            if sign * (e[y + 1] - e[y]) > w * 0.04: c = y; break
+        res.append(c)
+    c = min(res)
+    return c, lx[c], rx[c]
+
+
+def place_split(layer, piece, x, y, w, c, h1, h2):
+    """Place a piece whose rows [0, c) are stretched to h1 and rows [c, end) to h2 (cuff anchored)."""
+    a = piece.crop((0, 0, piece.width, c)); b = piece.crop((0, c, piece.width, piece.height))
+    place(layer, a, x, y, w, h1)
+    if b.height and h2 >= 1: place(layer, b, x, y + int(h1), w, h2)
 
 
 def place(layer, piece, x, y, w, h):
@@ -152,7 +203,7 @@ def pieces_from(sheet, box):
     return out
 
 
-def fit_outfit(sheet, boxes, L, canvas, shoes=None):
+def fit_outfit(sheet, boxes, L, canvas, shoes=None, anchor=False):
     """Dress the body. One box = one-piece outfit; two boxes = top + bottom.
     Everything uses one horizontal scale (chest width) so proportions match the sheet;
     pieces are stretched vertically to reach the waist / ankles. Optional shoes go on the feet."""
@@ -162,7 +213,29 @@ def fit_outfit(sheet, boxes, L, canvas, shoes=None):
     end = L["ankle"] if shoes else L["feet"]
     P = PAD
     top_y = L["neck"] - int(L["H"] * 0.04)
-    if len(boxes) == 2:
+    if anchor:
+        # sleeves end exactly at the wrists: cuff row -> wrist row, sleeve outer edges -> wrist outer edges (+ margin)
+        H = L["H"]; b = BODY_ALPHA[PAD:, PAD:]
+        wrist = int(sum(L["fists"]) / 2 - H * 0.055)
+        top = clean_thin(cut(sheet, boxes[0])[0]) if len(boxes) == 2 else combine(sheet, boxes)
+        c, sl, sr = cuff_row(np.asarray(top.split()[3]) > 0)
+        sx = chest_w / top.width                  # same width as the plain fit: only the sleeve length is anchored
+        x0 = L["cx"] - chest_w / 2
+        h1 = wrist - top_y
+        if len(boxes) == 2:
+            bot = clean_thin(cut(sheet, boxes[1])[0])
+            th = top.height * h1 / c
+            hem = top_y + th
+            pants_top = hem - th * 0.14
+            L["waist"] = int(hem - th * 0.05)
+            bw = bot.width * chest_w / top.width        # trousers keep the chest-width proportion
+            place(layer, bot, L["cx"] - bw / 2 + P, pants_top + P, bw, end - pants_top)
+            place_split(layer, top, x0 + P, top_y + P, top.width * sx, c, h1, th - h1)
+        else:
+            place_split(layer, top, x0 + P, top_y + P, top.width * sx, c, h1, end - wrist)
+            L["waist"] = wrist
+        sleeve_end = wrist
+    elif len(boxes) == 2:
         top = clean_thin(cut(sheet, boxes[0])[0]); bot = clean_thin(cut(sheet, boxes[1])[0])
         sx = chest_w / top.width
         th = top.height * sx
@@ -171,19 +244,50 @@ def fit_outfit(sheet, boxes, L, canvas, shoes=None):
         L["waist"] = int(hem - th * 0.05)
         place(layer, bot, L["cx"] - bot.width * sx / 2 + P, pants_top + P, bot.width * sx, end - pants_top)
         place(layer, top, L["cx"] - chest_w / 2 + P, top_y + P, chest_w, th)
+        sleeve_end = int(top_y + cuff_row(np.asarray(top.split()[3]) > 0)[0] * th / top.height)
     else:
         one = combine(sheet, boxes)
         sx = chest_w / one.width
         sy = max(min((end - top_y) / one.height, sx * 1.35), sx * 0.8)
         place(layer, one, L["cx"] - chest_w / 2 + P, top_y + P, chest_w, one.height * sy)
+        sleeve_end = int(top_y + cuff_row(np.asarray(one.split()[3]) > 0)[0] * sy)
+    # centre of each sleeve opening, just above where the sleeve ends (canvas coords): arms are moved under these
+    o = np.asarray(layer.split()[3]) > 0
+    xs = np.flatnonzero(o[sleeve_end + P - 3])
+    inset = L["H"] * 0.065                        # half a sleeve opening, measured in from the garment's outer edge
+    L["cuffs"] = [xs.min() + inset, xs.max() - inset] if len(xs) else None
+    L["sleeve_end"] = sleeve_end
     if shoes:
         pair = pieces_from(*shoes)
-        for (x0, x1), shoe in zip(L["feet_runs"], pair):
-            w = (x1 - x0) * 1.12
+        legs = L["feet_runs"]
+        o = np.asarray(layer.split()[3]) > 0
+        r = sorted(sorted(runs(o[end + P - 3]), key=lambda t: t[1] - t[0], reverse=True)[:2])
+        fw = min(x1 - x0 for x0, x1 in L["feet_runs"])
+        if len(r) == 2 and all(0.7 * fw < t[1] - t[0] < 2.5 * fw for t in r):   # trousers reach the ankles: shoes under the trouser legs
+            legs = [(x0 - P, x1 - P) for x0, x1 in r]
+        fw = sum(x1 - x0 for x0, x1 in L["feet_runs"]) / 2
+        for (x0, x1), shoe in zip(legs, pair):
+            w = fw * 1.12                          # both shoes the same size, centred under each leg
             h = shoe.height * w / shoe.width
             cx = (x0 + x1) / 2
             place(layer, shoe, cx - w / 2 + P, L["feet"] + P - h + 4, w, h)
     return layer, L
+
+
+def make_icon(m=1):
+    """Square app icon (browser tab / home screen) from a member's head: cropped to the head, centred on a round
+    paper-coloured badge, so it is never squeezed. Writes assets/icon.png (256) and assets/icon-180.png."""
+    head = Image.open(OUT / f"member{m}" / "head.png").convert("RGBA")
+    head = head.crop(head.getbbox())
+    S = 256
+    icon = Image.new("RGBA", (S, S))
+    from PIL import ImageDraw
+    ImageDraw.Draw(icon).ellipse((4, 4, S - 5, S - 5), fill=(246, 236, 216, 255), outline=(232, 87, 46, 255), width=10)
+    k = (S * 0.78) / max(head.size)
+    head = head.resize((round(head.width * k), round(head.height * k)), Image.LANCZOS)
+    icon.alpha_composite(head, ((S - head.width) // 2, (S - head.height) // 2 + 6))
+    icon.save(ROOT / "assets" / "icon.png", optimize=True)
+    icon.resize((180, 180), Image.LANCZOS).save(ROOT / "assets" / "icon-180.png", optimize=True)
 
 
 def main():
@@ -217,8 +321,10 @@ def main():
         global BODY_ALPHA
         BODY_ALPHA = np.asarray(below.split()[3]) > 0
         L = landmarks(BODY_ALPHA[PAD:, PAD:], neck)
+        if s.get("fist"):
+            L["fists"] = [neck + int(L["H"] * s["fist"])] * 2
 
-        def body_for(layer, name, L, covered=False):
+        def body_for(layer, name, L, covered=False, move_arms=False):
             """Show only the skin the clothes don't cover: arms, hands, (bare legs under a dress).
             Leg skin peeking beside trousers and feet under shoes are hidden."""
             b = BODY_ALPHA
@@ -234,6 +340,14 @@ def main():
             keep = ndimage.binary_dilation(keep, iterations=4) & free
             # below the waist, skin within the clothes' width (+ margin) belongs to legs -> hide it,
             # unless the outfit leaves the legs bare (dress): then only the feet go
+            # hand zones: from the wrist to below the fist, on the outer side of each arm (never hidden as "leg")
+            hands = np.zeros_like(b)
+            H = L["H"]
+            for side, fy in enumerate(L["fists"]):
+                y0, y1 = fy + PAD - int(H * 0.07), fy + PAD + int(H * 0.11)
+                xs = np.flatnonzero(b[fy + PAD])
+                if side == 0: hands[y0:y1, max(0, xs.min() - 16): xs.min() + int(H * 0.15)] = True
+                else: hands[y0:y1, xs.max() - int(H * 0.15): xs.max() + 16] = True
             wy = L["waist"] + PAD
             bare_legs = not (o[L["ankle"] + PAD - 4].sum() > 0 and len(runs(o[L["ankle"] + PAD - 4])) >= 2)
             for y in range(wy, canvas[1]):
@@ -242,10 +356,10 @@ def main():
                 if bare_legs:
                     continue
                 if y >= L["neck"] + PAD + int(L["H"] * s.get("hands_end", 0.72)):  # below the hands: only legs live here
-                    keep[y] = False; continue
+                    keep[y] &= hands[y]; continue
                 xs = np.flatnonzero(o[y])
                 if len(xs):
-                    keep[y, max(0, xs.min() - 24):xs.max() + 24] = False
+                    keep[y, max(0, xs.min() - 24):xs.max() + 24] = keep[y, max(0, xs.min() - 24):xs.max() + 24] & hands[y, max(0, xs.min() - 24):xs.max() + 24]
             skin = ndimage.binary_opening(keep & free, structure=np.ones((25, 25)))  # slivers left by the cuts
             keep = (ndimage.binary_dilation(skin, iterations=3) & keep & free)
             keep |= b & o  # under the clothes (hidden anyway, avoids holes at edges)
@@ -254,8 +368,41 @@ def main():
             for i, sl in enumerate(ndimage.find_objects(lab), 1):
                 if (lab[sl] == i).sum() < 600:
                     keep[sl][lab[sl] == i] = False
+            ba = np.asarray(below.split()[3])
+            if L.get("cuffs") and move_arms:
+                # cut each hand out (outer zone, wrist down) and slide it sideways so it hangs from its cuff
+                moved = []
+                for side, fy in enumerate(L["fists"]):
+                    zone = np.zeros_like(b)
+                    y0, y1 = L["sleeve_end"] + PAD - int(H * 0.04), fy + PAD + int(H * 0.11)
+                    for y in range(y0 - 20, y1 + 20):   # follow the arm's outer edge row by row (arms slant)
+                        xs = np.flatnonzero(b[y])
+                        if not len(xs): continue
+                        if side == 0: zone[y, max(0, xs.min() - 16): xs.min() + int(H * 0.15)] = True
+                        else: zone[y, xs.max() - int(H * 0.15): xs.max() + 16] = True
+                    hand = zone & b & keep
+                    hand[: y0] = False
+                    hand = ndimage.binary_opening(hand, structure=np.ones((5, 5)))
+                    if not hand.any(): continue
+                    top_rows = [y for y in range(y0, y1) if hand[y].any()][:12]
+                    hx = np.mean([np.flatnonzero(hand[y]).mean() for y in top_rows])
+                    moved.append((hand, int(round(L["cuffs"][side] - hx))))
+                    keep &= ~zone
+                out = below.copy(); out.putalpha(Image.fromarray((keep * ba).astype("uint8")))
+                for hand, dx in moved:
+                    pc = below.copy(); pc.putalpha(Image.fromarray((hand * ba).astype("uint8")))
+                    out.alpha_composite(pc, (dx, 0))
+                # drop specks the cuts left behind (bits of outline that are not under the clothes)
+                al = np.asarray(out.split()[3]) > 0
+                al &= ndimage.binary_dilation(ndimage.binary_opening(al, structure=np.ones((9, 9))), iterations=5) | o  # thin outline slivers
+                lab, n = ndimage.label(al & ~o)
+                for i, sl in enumerate(ndimage.find_objects(lab), 1):
+                    if (lab[sl] == i).sum() < 900:
+                        al[sl][lab[sl] == i] = False
+                out.putalpha(Image.fromarray((al * np.asarray(out.split()[3])).astype("uint8")))
+                return save(out, d / name)
             out = below.copy()
-            out.putalpha(Image.fromarray((keep * np.asarray(below.split()[3])).astype("uint8")))
+            out.putalpha(Image.fromarray((keep * ba).astype("uint8")))
             save(out, d / name)
 
         def shoes_for(kind):
@@ -263,17 +410,22 @@ def main():
             if not sh: return None
             return (Image.open(SHEETS / f"member{sh[0]}.jpg").convert("RGB"), sh[1])
 
-        of, Lo = fit_outfit(sheet, s["outfit"], L, canvas, shoes_for("outfit"))
+        if s.get("clothed"):  # the base already wears outfit 1: empty outfit layer, the whole base is the body
+            of, Lo = Image.new("RGBA", canvas), dict(L)
+        else:
+            of, Lo = fit_outfit(sheet, s["outfit"], L, canvas, shoes_for("outfit"), (m, "outfit") in ANCHOR)
         for e in s.get("erase", []):  # hand-picked stray pixels (canvas coordinates)
             of.paste((0, 0, 0, 0), e)
-        save(of, d / "outfit.png"); body_for(of, "body.png", Lo)
-        sp, Ls = fit_outfit(sheet, s["special"], L, canvas, shoes_for("special"))
+        save(of, d / "outfit.png")
+        if s.get("clothed"): save(below, d / "body.png")
+        else: body_for(of, "body.png", Lo, move_arms=(m, "outfit") in MOVE_ARMS)
+        sp, Ls = fit_outfit(sheet, s["special"], L, canvas, shoes_for("special"), (m, "special") in ANCHOR)
         if s.get("special_head"):
             piece, _ = cut(sheet, s["special_head"])
             k = (hb[2] - hb[0]) * 0.75 / piece.width
             piece = piece.resize((int(piece.width * k), int(piece.height * k)), Image.NEAREST)
             sp.alpha_composite(piece, (int((hb[0] + hb[2]) / 2 - piece.width / 2), hb[1] - piece.height // 3))
-        save(sp, d / "special.png"); body_for(sp, "body-special.png", Ls, (m, "special") in COVERED)
+        save(sp, d / "special.png"); body_for(sp, "body-special.png", Ls, (m, "special") in COVERED, (m, "special") in MOVE_ARMS)
 
         # expression heads: scale to the neutral head width, chin on the same line
         for i, fb in enumerate(s["faces"], 1):
@@ -283,9 +435,11 @@ def main():
             if s.get("face_from"):  # keep the neutral hair: only paste the lower face
                 cut_y = int(face.height * s["face_from"])
                 face = face.crop((0, cut_y, face.width, face.height))
-            lay = head.copy() if s.get("face_from") else Image.new("RGBA", canvas)
+            lay = head.copy() if (s.get("face_from") or s.get("face_over")) else Image.new("RGBA", canvas)
             x = int((hb[0] + hb[2]) / 2 - face.width / 2)
             y = hb[3] - face.height
+            if s.get("face_over"):  # whole expression head (own hair) over the neutral head: clear the neutral face below the hair
+                lay.paste((0, 0, 0, 0), (x + face.width // 6, max(0, y) + face.height // 3, x + face.width * 5 // 6 + 30, hb[3] + 1))
             lay.alpha_composite(face, (x, max(0, y)))
             save(lay, d / f"face{i}.png")
 
@@ -299,6 +453,7 @@ def main():
                    "head": {"x": round(hb[0] * k), "y": round(hb[1] * k), "w": round((hb[2] - hb[0]) * k), "h": round((hb[3] - hb[1]) * k)},
                    "neck": round((neck + PAD) * k)}
         print("rig", m, canvas)
+    make_icon(4)   # tab icon: member 4
     (OUT / "rigs.json").write_text(json.dumps(meta, indent=1))
     (ROOT / "js" / "rigs.js").write_text("window.RIGS = " + json.dumps(meta) + ";\n")
 

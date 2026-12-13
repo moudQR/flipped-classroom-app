@@ -13,17 +13,28 @@
   /* Frame animations from assets/frames (tools/build_frames.py).
      Per member and per outfit: which strip plays for walk / jump / hit / victory / idle.
      [strip, [frame order]] picks frames; members only use frames that match their outfit. */
-  const SPRITES = {
-    1: { outfit: { walk: "team/c4-walk", jump: "team/c4-jump", hit: "team/c4-hit", victory: "team/c4-victory", idle: "team/c4-idle" } },
-    2: { outfit: { idle: ["team/c1-idle", [2, 3]] },
-         special: { walk: "team/c1-walk", victory: "team/c1-victory" } },
-    3: { outfit: { walk: "team/c6-walk", jump: "team/c6-jump", hit: "team/c6-hit", victory: "team/c6-victory", idle: "team/c6-idle" } },
-    // team/c3 (black tee + basketball) is drawn with a darker skin tone than member 4's rig, so it is not used
-    4: { gym: { idle: "dumbbell/c1-idle", curl: ["dumbbell/c2-walk", [3, 2]], victory: "dumbbell/c1-victory",
-                walk: "team/c3-walk", jump: "dumbbell/c1-jump" } },
-    5: { outfit: { walk: "team/c5-walk", jump: "team/c5-jump", hit: "team/c5-hit", victory: "team/c5-victory", idle: "team/c5-idle" } },
-    6: { outfit: { walk: "team/c2-walk", idle: "team/c2-idle" } },
+  /* Every member has drawn frame sets (tools/build_frames.py, Gemini grid sheets):
+       memberN/idle, walk, run, jump, emote (wave, thumbs, surprised, think, clap, cheer),
+       special-idle, special-victory, special-pose (costume).
+     Members with frames are drawn ONLY with frames; the layered rig is the fallback if a strip is missing. */
+  const memberSet = (m) => {
+    const k = (s) => `member${m}/${s}`;
+    return {
+      outfit: { idle: [k("idle"), [0, 1, 2, 1]], walk: k("walk"), run: k("run"), jump: k("jump"),
+                wave: [k("emote"), [0]], thumbs: [k("emote"), [1]], hit: [k("emote"), [2]], think: [k("emote"), [3]],
+                clap: [k("emote"), [4]], cheer: [k("emote"), [5]], victory: [k("emote"), [4, 5, 4, 5, 5]] },
+      special: { idle: [k("special-idle"), [0, 1, 2, 1]], walk: [k("special-idle"), [0, 1, 2, 1]],
+                 victory: [k("special-victory"), [0, 1, 2, 1, 2]], pose: k("special-pose") },
+    };
   };
+  const SPRITES = {};
+  [1, 2, 3, 4, 5, 6].forEach((m) => { if (FD[`member${m}`] && FD[`member${m}`].idle) SPRITES[m] = memberSet(m); });
+  // member 4 is also the gym coach in member 6's curl lab (dumbbell sheet)
+  SPRITES[4] = { ...(SPRITES[4] || {}), gym: { idle: "dumbbell/c1-idle", curl: ["dumbbell/c2-walk", [3, 2]],
+    victory: "dumbbell/c1-victory", jump: "dumbbell/c1-jump" } };
+  // moods show an emote pose on members drawn with frames
+  const MOOD_POSE = { happy: "thumbs", laugh: "clap", focus: "think", wow: "hit", wave: "wave" };
+
   // Which expression file means what, per member (see assets/rigs/memberN/faceX.png)
   const MOODS = {
     1: { happy: "face2", laugh: "face2", focus: "face3", neutral: "face1" },
@@ -65,6 +76,7 @@
       this.m = m; this.r = R[m];
       this.outfitName = opts.outfit || "outfit";
       this.frameSet = opts.frameSet || null;
+      this.framed = !!(SPRITES[m] && SPRITES[m].outfit && SPRITES[m].outfit.idle);
       const el = (this.el = document.createElement("div"));
       el.className = "rig";
       el.dataset.m = m;
@@ -88,6 +100,7 @@
       el.style.left = this.x + "%";
       if (opts.height) el.style.setProperty("--h", opts.height + "px");
       el.addEventListener("click", (e) => { e.stopPropagation(); this.poke(); });
+      if (this.framed) { el.classList.add("framed"); this.idle(); }
       el.addEventListener("dblclick", (e) => { e.stopPropagation(); this.outfit(this.outfitName === "special" ? "outfit" : "special"); });
     }
 
@@ -112,7 +125,7 @@
       const d = FD[sheet] && FD[sheet][strip];
       if (!d) return null;
       const col = strip.split("-")[0];
-      const ref = (FD[sheet][col + "-idle"] || d).stand; // scale by the standing height of this character
+      const ref = (FD[sheet][col + "-idle"] || FD[sheet].idle || d).stand; // scale by the standing height of this character
       return { url: `assets/frames/${sheet}/${strip}.png${V}`, d, ref, order: order || [...Array(d.n).keys()] };
     }
     has(name) { return !!this.anim(name); }
@@ -122,14 +135,22 @@
       const visible = H * (this.r.h - 20 - this.r.head.y) / this.r.h;  // drawn character height of the layered rig
       const k = visible / a.ref;
       const feet = H * 20 / this.r.h;
+      if (!this.el.isConnected) { if (++this.offTicks > 40) { clearInterval(this.spriteT); this.spriteT = null; } }
+      else this.offTicks = 0;
       Object.assign(sp.style, {
+        marginLeft: -a.d.w * k / 2 + "px",
         width: a.d.w * k + "px", height: a.d.h * k + "px", bottom: feet - a.d.pad * k + "px",
         backgroundImage: `url("${a.url}")`, backgroundSize: `${a.d.w * a.d.n * k}px ${a.d.h * k}px`,
         backgroundPosition: `${-a.order[i % a.order.length] * a.d.w * k}px 0`,
       });
       this.el.classList.add("sprite-on");
     }
-    stopSprite() { clearInterval(this.spriteT); this.spriteT = null; this.el.classList.remove("sprite-on"); }
+    /* end of an animation: members drawn with frames go back to breathing, others to the layered rig */
+    stopSprite() {
+      clearInterval(this.spriteT); this.spriteT = null;
+      if (this.framed && this.anim("idle")) this.loopSprite("idle", 4);
+      else this.el.classList.remove("sprite-on");
+    }
     loopSprite(name, fps = 10) {
       const a = this.anim(name); if (!a) return null;
       clearInterval(this.spriteT);
@@ -137,18 +158,23 @@
       this.spriteT = setInterval(() => this.showFrame(a, ++i), 1000 / fps);
       return () => this.stopSprite();
     }
-    playSprite(name, { fps = 8, holdLast = 0, holdAt = null, holdMs = 0 } = {}) {
+    playSprite(name, { fps = 8, holdLast = 0, holdAt = null, holdMs = 0, stay = false } = {}) {
       const a = this.anim(name); if (!a) return Promise.resolve(false);
       clearInterval(this.spriteT); this.spriteT = null;
+      const token = (this.playing = {});
       return new Promise(async (res) => {
         for (let i = 0; i < a.order.length; i++) {
+          if (this.playing !== token) return res(true);   // another animation took over
           this.showFrame(a, i);
           await wait(1000 / fps + (i === holdAt ? holdMs : 0));
         }
         if (holdLast) await wait(holdLast);
-        this.stopSprite(); res(true);
+        if (this.playing === token) { this.playing = null; if (!stay) this.stopSprite(); }
+        res(true);
       });
     }
+    /* costume pose (sunglasses, sword, basketball…): plays once and keeps the last frame until the next move */
+    async strike() { if (!(await this.playSprite("pose", { fps: 4, stay: true }))) await this.victory(); }
     /* live pose 0..1 (used by the curl coach to copy the student) */
     pose(name, t) {
       const a = this.anim(name); if (!a) return;
@@ -164,12 +190,16 @@
       this.face(x > this.x);
       const ms = Math.max(350, dist * speed);
       this.el.style.transition = `left ${ms}ms linear`;
-      const framed = this.has("walk");
-      if (framed) this.loopSprite("walk", 9); else this.el.classList.add("walking");
+      const gait = speed < 14 && this.has("run") ? "run" : "walk";
+      const framed = this.has(gait);
+      this.playing = null;
+      if (framed) this.loopSprite(gait, gait === "run" ? 12 : 9); else this.el.classList.add("walking");
       const steps = setInterval(sfx.step, framed ? 222 : 180);
+      this.walkingNow = true;
       this.el.style.left = x + "%"; this.x = x;
       await wait(ms);
       clearInterval(steps);
+      this.walkingNow = false;
       if (framed) this.stopSprite();
       this.el.classList.remove("walking");
       this.el.style.transition = "";
@@ -183,7 +213,7 @@
     async exit(to = "right", speed) { await this.walkTo(to === "left" ? -15 : 115, speed); }
     async jump() {
       sfx.jump();
-      if (this.has("jump")) { this.el.classList.add("sprite-jump"); await this.playSprite("jump", { fps: 7 }); this.el.classList.remove("sprite-jump"); }
+      if (this.has("jump")) { this.el.classList.add("sprite-jump"); await this.playSprite("jump", { fps: 9 }); this.el.classList.remove("sprite-jump"); }
       else await this.once("jumping", 620);
       sfx.land();
     }
@@ -195,6 +225,7 @@
     /* knocked over by bad news (frames), otherwise a shake */
     async knockdown() {
       sfx.shake();
+      if (this.framed && this.has("hit")) { this.shake(); await this.playSprite("hit", { fps: 1, holdLast: 600 }); return; }
       if (!(await this.playSprite("hit", { fps: 5, holdAt: 2, holdMs: 900 }))) await this.shake();
     }
     async curl(times = 1) {
@@ -207,13 +238,24 @@
       this.idle();
     }
     /* idle loop with frames (coach), or back to the layered rig */
-    idle() { if (this.frameSet && this.has("idle")) this.loopSprite("idle", 4); else this.stopSprite(); }
+    idle() { this.playing = null; if ((this.frameSet || this.framed) && this.has("idle")) this.loopSprite("idle", 4); else this.stopSprite(); }
     async hop() { await this.once("hopping", 360); }
     async shake() { sfx.shake(); await this.once("shaking", 560); }
     async spin() { sfx.poof(); await this.once("spinning", 700); }
     async nod() { await this.once("nodding", 700); }
 
     mood(name, ms) {
+      if (this.framed && !this.frameSet) {  // frames: hold an emote pose for a moment
+        clearTimeout(this.moodT);
+        const a = name && this.anim(MOOD_POSE[name]);
+        if (!a) { if (!name && !this.playing && !this.walkingNow) this.idle(); return; }
+        if (this.playing || this.walkingNow) return;   // don't interrupt a jump or a walk
+        clearInterval(this.spriteT); this.spriteT = null;
+        const token = (this.playing = {});
+        this.showFrame(a, 0);
+        this.moodT = setTimeout(() => { if (this.playing === token) this.idle(); }, ms || 1600);
+        return;
+      }
       const file = name && MOODS[this.m] && MOODS[this.m][name];
       this.el.querySelectorAll(".face").forEach((f) => f.classList.toggle("on", f.dataset.f === file));
       this.el.querySelector(".head").classList.toggle("off", !!file);
@@ -252,6 +294,7 @@
       await wait(220);
       this.el.querySelector(".outfit").src = src(this.m, name);
       this.el.querySelector(".body").src = src(this.m, name === "special" ? "body-special" : "body");
+      if (this.framed) this.idle();
       await wait(380);
       this.el.classList.remove("poof");
     }
@@ -291,37 +334,57 @@
   const BACKDROPS = {
     office: `
       <div class="bd-wall"></div>
-      <div class="bd-window"><i class="cloud c1"></i><i class="cloud c2"></i></div>
+      <div class="bd-beam"></div>
+      <div class="bd-window"><b class="sun"></b><i class="cloud c1"></i><i class="cloud c2"></i><i class="bird"></i><i class="bird b2"></i></div>
+      <div class="bd-hanglamp"></div>
+      <div class="bd-poster"><span>SHIP IT</span></div>
       <div class="bd-clock"><i></i></div>
       <div class="bd-board"><span>SPRINT 12</span><b></b><b></b><b class="late"></b></div>
       <div class="bd-plant"></div>
-      <div class="bd-desk"><div class="bd-monitor"><span>build: <em>FAILED</em></span></div></div>
-      <div class="bd-floor"></div>`,
+      <div class="bd-desk"><div class="bd-monitor"><span>build: <em>FAILED</em></span><s></s></div><div class="bd-mug"><i></i><i></i></div></div>
+      <div class="bd-skirt"></div>
+      <div class="bd-floor"></div>
+      <div class="bd-dust"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>`,
     campus: `
       <div class="bd-wall alt"></div>
-      <div class="bd-chalk"><span>RQ → H → data → conclusion</span></div>
+      <div class="bd-bunting"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="bd-chalk"><span>RQ → H → data → conclusion</span><b class="chalkdust"></b></div>
+      <div class="bd-plane"></div>
       <div class="bd-shelf left"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="bd-shelf right"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="bd-lamp"></div>
-      <div class="bd-floor alt"></div>`,
+      <div class="bd-skirt alt"></div>
+      <div class="bd-floor alt"></div>
+      <div class="bd-dust"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>`,
     hall: `
       <div class="bd-wall hall"></div>
+      <div class="bd-stars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="bd-curtain l"></div><div class="bd-curtain r"></div>
+      <div class="bd-bunting hall"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="bd-banner"><span>SAY IT CLEARLY</span></div>
       <div class="bd-spot s1"></div><div class="bd-spot s2"></div>
       <div class="bd-floor hall"></div>`,
     jury: `
       <div class="bd-wall alt"></div>
+      <div class="bd-beam"></div>
+      <div class="bd-frames"><i></i><i></i><i></i></div>
       <div class="bd-banner small"><span>GRADUATION JURY</span></div>
-      <div class="bd-floor alt"></div>`,
+      <div class="bd-hanglamp jl1"></div><div class="bd-hanglamp jl2"></div>
+      <div class="bd-skirt alt"></div>
+      <div class="bd-floor alt"></div>
+      <div class="bd-dust"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>`,
     // tall narrow column next to the slide content
     presenter: `
       <div class="bd-wall pres"></div>
       <div class="bd-glow"></div>
-      <div class="bd-floor pres"></div>`,
+      <div class="bd-floor pres"></div>
+      <div class="bd-dust"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>`,
   };
   // things drawn IN FRONT of the characters
   const FRONT = {
-    jury: `<div class="bd-bench"></div>`,
+    jury: `<div class="bd-bench"><i class="mic"></i><i class="glass"></i></div>`,
+    // a row of audience heads that bob along
+    hall: `<div class="bd-crowd">${Array.from({ length: 22 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>`,
   };
 
   /* ---------------- stage: holds rigs + plays skits ---------------- */
@@ -397,6 +460,7 @@
         case "say": { const r = rig(v); await r.say(s.text, { role: s.role, hold: s.hold }); if (!s.keep) r.hush(); return; }
         case "jump": return rig(v).jump();
         case "victory": return rig(v).victory();
+        case "pose": return rig(v).strike();
         case "knockdown": return rig(v).knockdown();
         case "hop": return rig(v).hop();
         case "shake": return rig(v).shake();

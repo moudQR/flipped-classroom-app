@@ -11,8 +11,8 @@ SHEETS = ROOT / "assets" / "characters" / "sheets"
 OUT = ROOT / "assets" / "characters"
 
 BOXES = {
-    "member1": {"body": (70, 120, 600, 1110), "head": (80, 130, 600, 580),
-                "faces": [(1225, 1215, 1575, 1545), (1595, 1215, 1935, 1545), (1955, 1215, 2305, 1545)]},
+    "member1": {"body": (64, 228, 624, 1596), "head": (64, 220, 624, 668),     # new sheet, Dec 2026
+                "faces": [(1300, 1285, 1668, 1640), (1690, 1285, 2058, 1640), (2078, 1285, 2444, 1640)]},
     "member2": {"body": (60, 240, 590, 1350), "head": (80, 250, 570, 650),
                 "faces": [(1160, 1135, 1525, 1485), (1540, 1135, 1905, 1485), (1915, 1135, 2290, 1485)]},
     "member3": {"body": (90, 180, 580, 1165), "head": (95, 185, 580, 590),
@@ -47,8 +47,10 @@ def knock_out_background(img, tol=26):
     return img
 
 
-def main():
+def main(only=None):
     for member, boxes in BOXES.items():
+        if only and member not in only:
+            continue
         sheet = Image.open(SHEETS / f"{member}.jpg").convert("RGB")
         knock_out_background(sheet.crop(boxes["head"])).save(OUT / f"{member}-head.png")
         for i, box in enumerate(boxes["faces"], 1):
@@ -57,4 +59,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(sys.argv[1:])   # e.g.  python tools/crop.py member1   (no argument = all members)

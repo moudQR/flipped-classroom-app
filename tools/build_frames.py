@@ -8,7 +8,16 @@ Output: assets/frames/<sheet>/c<column>-<row>.png  (frames side by side, equal c
 
 Run from the app folder:  python tools/build_frames.py   (Pillow, numpy, scipy)
 If you replace the sheets with bigger versions of the same layout, just run it again.
+
+Member grid sheets (made with Gemini, no text, flat grey background, frames not touching):
+  memberN-walk.jpg    3x3: row 1 idle (3 frames), rows 2-3 walk cycle (6)
+  memberN-jump.jpg    3x2: jump (crouch, take-off, rising, top, falling, landing)
+  memberN-emotes.jpg  3x2: wave, thumbs up, surprised, thinking, clap, cheer
+Output: assets/frames/memberN/{idle,walk,jump,emote}.png, all scaled to one standing height (STAND px),
+so a member is the same size in every animation. Optional later: memberN-run.jpg (3x2), memberN-special.jpg (3x3).
+Older 5-row one-character sheets are kept in sheets/old/ and are not read any more.
 """
+import re
 from pathlib import Path
 import json
 import numpy as np
@@ -20,12 +29,20 @@ SRC = ROOT / "assets" / "frames" / "sheets"
 OUT = ROOT / "assets" / "frames"
 ROWS = ["idle", "walk", "run", "jump", "attack", "hit", "victory"]
 SKIP_ROWS = {"run", "attack"}  # sprites overlap / mixed characters on these rows
+SOLO_ROWS = ["idle", "walk", "run", "jump", "emote"]  # one-character sheets (memberN.jpg)
+
+
+def bg_level(a):
+    """The sheet's background grey, read from the picture border (Gemini's greys vary from ~100 to ~140)."""
+    edge = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])[..., 0]
+    return float(np.median(edge))
 
 
 def fg_mask(rgb):
     a = np.asarray(rgb).astype(int)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    grey = (abs(r - g) < 16) & (abs(g - b) < 16) & (r > 105) & (r < 170)
+    lv = bg_level(a)
+    grey = (abs(r - g) < 16) & (abs(g - b) < 16) & (r > min(105, lv - 25)) & (r < max(170, lv + 35))
     return ndimage.binary_opening(~grey, iterations=1)
 
 
@@ -72,10 +89,26 @@ def frame_mask(img, b):
     """Background = grey pixels connected to the frame border (outlines protect light clothes)."""
     a = np.asarray(img.crop(b)).astype(int)
     r, g, bb = a[..., 0], a[..., 1], a[..., 2]
-    grey = (abs(r - g) < 18) & (abs(g - bb) < 18) & (r > 100) & (r < 175)
+    lv = bg_level(a)
+    grey = (abs(r - g) < 18) & (abs(g - bb) < 18) & (r > min(100, lv - 28)) & (r < max(175, lv + 40))
     lab, _ = ndimage.label(grey)
     edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
     bg = np.isin(lab, list(edge))
+    # background trapped inside the figure (e.g. between an arm and the head): background grey, ringed by black outline
+    tight = (abs(r - g) < 10) & (abs(g - bb) < 10) & (abs(r - lv) < 10) & ~bg
+    hl, hn = ndimage.label(tight)
+    dark = a.max(2) < 70
+    for i, sl in enumerate(ndimage.find_objects(hl), 1):
+        if sl is None:
+            continue
+        hole = hl[sl] == i
+        if hole.sum() < 150:
+            continue
+        pad_sl = tuple(slice(max(0, x.start - 3), x.stop + 3) for x in sl)
+        hole_p = hl[pad_sl] == i
+        ring = ndimage.binary_dilation(hole_p, iterations=3) & ~hole_p
+        if dark[pad_sl][ring].mean() > 0.6:
+            bg[pad_sl] |= hole_p
     fg = ndimage.binary_opening(~bg, iterations=1)
     lab, n = ndimage.label(fg)
     if n > 1:  # drop crumbs and slivers of the neighbouring frame
@@ -113,10 +146,135 @@ def strip(img, frames, pad=6):
     return out, {"n": len(frames), "w": cw, "h": ch, "pad": pad, "stand": int(np.median(heights))}
 
 
+def solo(img, boxes, scale, name):
+    """One character per sheet: drop the title (top 9%) and the row labels (left 15%), then cut 5 rows."""
+    W, H = img.size
+    boxes = [b for b in boxes if (b[0] + b[2]) / 2 > 0.15 * W and (b[1] + b[3]) / 2 > 0.09 * H and b[3] - b[1] > 0.08 * H]
+    med_w = float(np.median([b[2] - b[0] for b in boxes]))
+    rows = group_rows(boxes, scale)
+    if len(rows) != len(SOLO_ROWS):
+        print(f"! {name}: found {len(rows)} rows instead of {len(SOLO_ROWS)}, skipped"); return {}
+    d = OUT / name; d.mkdir(parents=True, exist_ok=True)
+    meta = {}
+    for rname, row in zip(SOLO_ROWS, rows):
+        frames = split_merged(sorted(row, key=lambda b: b[0]), med_w)
+        s, info = strip(img, frames)
+        s.save(d / f"{rname}.png", optimize=True)
+        meta[rname] = info
+        print(name, rname, len(frames))
+    return meta
+
+
+STAND = 420  # standing height of every member in the cut strips (px)
+GRIDS = {  # picture -> rows, and which cells make which strip
+    "walk": (3, {"idle": range(0, 3), "walk": range(3, 9)}),
+    "jump": (2, {"jump": range(0, 6)}),
+    "emotes": (2, {"emote": range(0, 6)}),
+    "run": (2, {"run": range(0, 6)}),
+    "special": (3, {"special-idle": range(0, 3), "special-victory": range(3, 6), "special-pose": range(6, 9)}),
+}
+
+
+def grid_cells(img, rows, cols=3):
+    """Every figure on a grid picture, merged per grid cell (sparkles etc. join their figure)."""
+    boxes, _, _ = detect(img)
+    W, H = img.size
+    areas = [(b[2] - b[0]) * (b[3] - b[1]) for b in boxes]
+    big = max(areas)
+    cells = {}
+    for b, a in zip(boxes, areas):
+        if a < 0.08 * big:
+            continue
+        cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        k = min(rows - 1, int(cy / H * rows)) * cols + min(cols - 1, int(cx / W * cols))
+        c = cells.get(k)
+        cells[k] = b if c is None else [min(c[0], b[0]), min(c[1], b[1]), max(c[2], b[2]), max(c[3], b[3])]
+    return cells, H / rows
+
+
+def cut_piece(img, b):
+    m = frame_mask(img, b)
+    piece = img.crop(b).convert("RGBA")
+    piece.putalpha(Image.fromarray((m * 255).astype("uint8")))
+    return piece
+
+
+def member_grids(m, files):
+    """Cut one member's grid pictures into strips that share one scale and keep each figure's height in its cell."""
+    pics = {}
+    for kind, f in files.items():
+        img = Image.open(f).convert("RGB")
+        rows, _ = GRIDS[kind]
+        cells, ch = grid_cells(img, rows)
+        if len(cells) != rows * 3:
+            print(f"! member{m}-{kind}: found {len(cells)} figures instead of {rows * 3}, skipped"); continue
+        pics[kind] = (img, cells, ch)
+    if "walk" not in pics:
+        return {}
+    # pixels per standing figure on each picture: idle frames on the walk picture, standing emotes on the others
+    hts = lambda kind, ks: sorted(pics[kind][1][k][3] - pics[kind][1][k][1] for k in ks)
+    stand = {"walk": float(np.median(hts("walk", range(3))))}
+    if "emotes" in pics:
+        stand["emotes"] = float(hts("emotes", range(6))[1])  # 2nd lowest: thumbs/thinking/clap stand straight
+    if "special" in pics:
+        stand["special"] = float(np.median(hts("special", range(3))))  # row 1 = standing idle in the costume
+    def head_w(kind, ks, s):
+        """median width of the hair/head band (8-20% of a standing height below the top of each figure)"""
+        img, cells, _ = pics[kind]
+        ws = []
+        for i in ks:
+            mk = frame_mask(img, cells[i])
+            ys = np.where(mk.any(1))[0]
+            band = mk[ys[0] + int(0.08 * s): ys[0] + int(0.20 * s)]
+            xs = np.where(band.any(0))[0]
+            ws.append(xs[-1] - xs[0] if len(xs) else 0)
+        return float(np.median(ws))
+    ref_hw = head_w("walk", range(3), stand["walk"]) / stand["walk"]
+    for kind in pics:  # jump/run/special have no plain standing frame: scale them so the head is as big as in idle
+        if kind not in stand:
+            twin = next((k for k in ("emotes", "walk") if k in stand and pics[k][0].size == pics[kind][0].size), "walk")
+            guess = stand[twin] * (pics[kind][2] / pics[twin][2] if twin == "walk" else 1)
+            stand[kind] = head_w(kind, range(len(pics[kind][1])), guess) / ref_hw
+            print(f"member{m}", kind, "head-size correction", round(stand[kind] / guess, 3))
+    d = OUT / f"member{m}"; d.mkdir(parents=True, exist_ok=True)
+    meta, pad = {}, 6
+    for kind, (img, cells, ch) in pics.items():
+        k = STAND / stand[kind]
+        for strip_name, ks in GRIDS[kind][1].items():
+            ks = list(ks)
+            pieces = []
+            for i in ks:
+                b = cells[i]
+                piece = cut_piece(img, b)
+                piece = piece.resize((max(1, round(piece.width * k)), max(1, round(piece.height * k))), Image.LANCZOS)
+                y_in_cell = (b[1] - (i // 3) * ch) * k  # keeps a jump's height inside its cell
+                pieces.append((piece, y_in_cell))
+            top = min(y for _, y in pieces)
+            base = max(y + p.height for p, y in pieces)
+            cw = max(p.width for p, _ in pieces) + 2 * pad
+            chh = round(base - top) + 2 * pad
+            out = Image.new("RGBA", (cw * len(pieces), chh))
+            for j, (p, y) in enumerate(pieces):
+                out.alpha_composite(p, (j * cw + (cw - p.width) // 2, pad + round(y - top)))
+            out.save(d / f"{strip_name}.png", optimize=True)
+            meta[strip_name] = {"n": len(pieces), "w": cw, "h": chh, "pad": pad, "stand": STAND}
+        print(f"member{m}", kind, "scale", round(k, 3))
+    return meta
+
+
 def main():
     meta = {}
+    members = {}
+    for f in sorted(SRC.glob("member*.jp*g")) + sorted(SRC.glob("member*.png")):
+        mt = re.fullmatch(r"member(\d+)-(\w+)", f.stem)
+        if mt and mt.group(2) in GRIDS:
+            members.setdefault(int(mt.group(1)), {})[mt.group(2)] = f
+    for m, files in sorted(members.items()):
+        meta[f"member{m}"] = member_grids(m, files)
     for sheet in sorted(SRC.glob("*.jp*g")) + sorted(SRC.glob("*.png")):
         name = sheet.stem
+        if name.startswith("member"):
+            continue
         img = Image.open(sheet).convert("RGB")
         boxes, fg, scale = detect(img)
         med_w = float(np.median([b[2] - b[0] for b in boxes]))

@@ -23,6 +23,8 @@ Run: `python -m http.server 8000` in this folder → http://localhost:8000
 - `js/content.js` – ALL lesson text (`window.CONTENT`): members, teams, sections, summary rows, references.
 - `js/app.js` – deck scaling, slides per section (`slidesFor`), navigation (`#page/slideIndex`), timers,
   scoreboard (localStorage `sic.*`), reveal modal, `fit()`, bar chart, fast-forward transition between sections.
+  Also: big timer pop-up (⛶ / key T), email checker (`CHECKS`/`RX`; an activity opts in with `checker:` in
+  content.js), buzzer quiz section (`type: "quiz"`, min 68–73, keys 1–4 teams / A–D answers).
 - `js/skits.js` – the animated opening scene of every section (`window.SKITS`), a list of actions; see file header.
 - `js/cast.js` – character engine: `Rig` (layered sprite rig + frame animations), `Stage` (backdrops, skit player,
   cheer/alarm reactions), WebAudio sfx. `SPRITES` table maps members to frame strips.
@@ -35,8 +37,19 @@ Run: `python -m http.server 8000` in this folder → http://localhost:8000
 - `tools/build_rigs.py` – cuts `assets/characters/sheets/memberN.jpg` into layers in `assets/rigs/memberN/`
   (body, outfit, special, head, face1–3, extra-*). Shirt + trousers are fitted as two pieces (trousers tucked under the
   hem, stretched to the ankles), shoes come from the sheets' accessories (`shoes` in SPEC), `COVERED` outfits hide the body.
-- `tools/build_frames.py` – cuts `assets/frames/sheets/{team,dumbbell}.jpg` into animation strips (idle, walk, jump,
-  hit, victory; run/attack rows skipped). Team sheet columns: c1=M2, c2=M6, c3=(M4 sports, darker skin – unused),
+  `ANCHOR` outfits get their sleeve length stretched so the cuffs end at the wrists; `MOVE_ARMS` outfits get their
+  hands/forearms slid sideways under the sleeve openings (fists = widest arm row, `fist` in SPEC overrides it).
+  Shoes sit under the trouser legs. The script also writes the square tab icon `assets/icon.png` from M1's head.
+- **Characters are drawn with frames only** (Dec 2026): Gemini grid pictures in `assets/frames/sheets/`, no text,
+  flat grey background: `memberN-walk.jpg` (3x3: idle 3 + walk 6), `-jump.jpg` (3x2), `-emotes.jpg` (3x2: wave, thumbs,
+  surprised, think, clap, cheer), `-run.jpg` (3x2), `-special.jpg` (3x3 costume: idle, cheer, signature pose).
+  `tools/build_frames.py` cuts them into `assets/frames/memberN/*.png`, all scaled to one standing height (jump/run
+  matched by head size) and removes background trapped between arm and head. `cast.js` builds `SPRITES` from them:
+  members with frames never show the layered rig (moods = emote poses, `outfit special` = costume frames,
+  `{pose: N}` = costume pose). Layered rigs (`build_rigs.py`) stay only as fallback. Old 5-row sheet: `sheets/old/`.
+  `team.jpg`/`dumbbell.jpg` are still cut (M4's gym coach in the curl lab uses `dumbbell`).
+- Member 1's sheet (Dec 2026) has a *clothed* base (`clothed=True` in SPEC): outfit 1 is the base itself.
+  Timeline portraits come from `tools/crop.py` (`python tools/crop.py member1` for one member). Team sheet columns: c1=M2, c2=M6, c3=(M4 sports, darker skin – unused),
   c4=M1, c5=M5, c6=M3. Dumbbell sheet = M4 in gym clothes.
 - Sheet → member: image1→M2, 4.jpg→M4, 5.jpg→M1, 6.jpg→M6, 7.jpg→M3, 8.jpg→M5.
 - After rebuilding images, bump `window.ASSET_V` and the `?v=` numbers in `index.html` (browser cache).

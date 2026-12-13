@@ -14,6 +14,8 @@
                                     (see SPRITES in cast.js), otherwise a jump / shake
      {mood: [3, "happy"|"laugh"|"focus"|null], ms: 2000}  swap face (members 1, 2, 4, 6)
      {outfit: [6, "special"|"outfit"]}          costume change with a poof
+     {pose: 6}                                  costume pose (sunglasses, sword, basketball…), held until the next move
+     {mood: [1, "happy"|"laugh"|"focus"|"wow"|"wave"]}  on members drawn with frames: thumbs / clap / thinking / surprised / wave
      {prop: [4, "2/cap", "head"|"hand"|"front"|"face"], drop: true}  props from any sheet
      {clearProps: 4}
      {stamp: "TEXT", color: "coral"|"teal"|"plum"|"sun"}
@@ -156,12 +158,23 @@ window.SKITS = {
       { say: 1, text: "How do you know it's not chance?", role: "jury" },
       { shake: 6 },
       { outfit: [6, "special"] },
-      { prop: [6, "6/shield", "hand"] },
-      { mood: [6, "focus"], ms: 3000 },
+      { pose: 6 },
       { say: 6, text: "Claim + grounds + warrant. And these are my limitations." },
       [{ nod: 1 }, { nod: 4, after: 150 }],
       [{ mood: [6, "laugh"], ms: 2000 }, { jump: 6 }],
       { stamp: "DEFENDED!", color: "teal" },
+    ],
+  },
+
+  quiz: {
+    backdrop: "hall", names: true,
+    script: [
+      [{ enter: 2, to: 22 }, { enter: 5, from: "right", to: 78, after: 200 }],
+      { say: 2, text: "Last round! Ten questions. First team to buzz answers.", role: "quiz host" },
+      [{ jump: 2 }, { jump: 5, after: 150 }],
+      { say: 5, text: "Right answer: +1. Wrong: the others can steal!", role: "quiz host" },
+      { stamp: "BUZZ!", color: "sun" },
+      { sparkle: 1, x: 50, y: 30 },
     ],
   },
 
@@ -174,7 +187,8 @@ window.SKITS = {
       [{ victory: 1 }, { victory: 3, after: 150 }, { victory: 5, after: 300 }, { nod: 2 }, { nod: 4 }, { nod: 6 }],
       [{ outfit: [1, "special"] }, { outfit: [2, "special"], after: 150 }, { outfit: [3, "special"], after: 300 },
        { outfit: [4, "special"], after: 450 }, { outfit: [5, "special"], after: 600 }, { outfit: [6, "special"], after: 750 }],
-      [{ jump: 1 }, { jump: 2, after: 100 }, { jump: 3, after: 200 }, { jump: 4, after: 300 }, { jump: 5, after: 400 }, { jump: 6, after: 500 }],
+      [{ victory: 1 }, { victory: 2, after: 100 }, { victory: 3, after: 200 }, { victory: 4, after: 300 }, { victory: 5, after: 400 }, { victory: 6, after: 500 }],
+      [{ pose: 1 }, { pose: 2, after: 100 }, { pose: 3, after: 200 }, { pose: 4, after: 300 }, { pose: 5, after: 400 }, { pose: 6, after: 500 }],
       { sparkle: 1, x: 50, y: 30 },
       { stamp: "THANK YOU!", color: "sun" },
     ],

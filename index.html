@@ -6,8 +6,9 @@
   <title>Say It Clearly – Flipped Classroom</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="icon" href="assets/rigs/member1/head.png">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="icon" type="image/png" sizes="256x256" href="assets/icon.png?v=7">
+  <link rel="apple-touch-icon" href="assets/icon-180.png?v=7">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
   <!-- One fixed 1600×900 deck, scaled to fit the screen: nothing ever scrolls. -->
@@ -26,6 +27,7 @@
           <button data-phase="Activity" data-min="5">5</button>
           <button data-phase="Discuss" data-min="2">2</button>
           <button id="phaseStop" title="Stop timer">■</button>
+          <button id="phaseBig" title="Big timer for the whole room (T)">⛶</button>
         </div>
 
         <div id="scoreboard" class="scoreboard"></div>
@@ -45,6 +47,19 @@
         <div class="kicker" id="modalKicker"></div>
         <div class="body fit" id="modalBody"></div>
       </div></div>
+      <div id="bigTimer" class="bigtimer"><div class="bt-sheet">
+        <button class="x" title="Close (Esc)">✕</button>
+        <div class="bt-label">PICK A TIMER</div>
+        <div class="bt-clock">--:--</div>
+        <div class="bt-bar"><i></i></div>
+        <div class="bt-btns">
+          <button data-big="Explain" data-min="3">3 min · explain</button>
+          <button data-big="Activity" data-min="5">5 min · activity</button>
+          <button data-big="Discuss" data-min="2">2 min · discuss</button>
+          <button data-big="Pitch" data-min="1">1 min</button>
+          <button class="bt-stop">■ stop</button>
+        </div>
+      </div></div>
       <div id="toast" class="toast"></div>
     </div>
   </div>
@@ -52,13 +67,13 @@
   <!-- print-only handout (filled when you press Print on the summary) -->
   <div id="print"></div>
 
-  <script>window.ASSET_V = 4; /* bump after rebuilding images so browsers reload them */</script>
-  <script src="js/rigs.js?v=4"></script>
-  <script src="js/frames.js?v=4"></script>
-  <script src="js/cast.js?v=4"></script>
-  <script src="js/content.js?v=4"></script>
-  <script src="js/skits.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
-  <script src="js/curl.js?v=4"></script>
+  <script>window.ASSET_V = 7; /* bump after rebuilding images so browsers reload them */</script>
+  <script src="js/rigs.js?v=7"></script>
+  <script src="js/frames.js?v=7"></script>
+  <script src="js/cast.js?v=7"></script>
+  <script src="js/content.js?v=7"></script>
+  <script src="js/skits.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
+  <script src="js/curl.js?v=7"></script>
 </body>
 </html>
