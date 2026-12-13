@@ -3,6 +3,7 @@
 Presenter app for a 75-minute flipped-classroom lesson given by a team of 6 students.
 Part 1 (min 3–38) Professional Communication in the Workplace: Members 1–3.
 Part 2 (min 38–73) Academic Writing for a Bachelor's Thesis: Members 4–6.
+Members: 1 Noaman, 2 Axl, 3 Azaam, 4 Mohammed, 5 Mika, 6 Vitor (names in `content.js` members).
 Projected on a beamer; the presenter clicks Next. Plain HTML/CSS/JS, no build step, no framework.
 
 Run: `python -m http.server 8000` in this folder → http://localhost:8000
@@ -11,7 +12,7 @@ Run: `python -m http.server 8000` in this folder → http://localhost:8000
 ## Goals the team set (keep these)
 - **All material students need is inside the app** (concepts, activity cards, extracts, checklists, model answers,
   summary handout). Students must never need outside research.
-- Member 1 still has **placeholder** concept text (`PH(1)` in `js/content.js`) and a draft activity; Member 5's
+- Member 1 (Noaman) concepts are filled in from their script (Dec 2026); the activity is still draft. Member 5's
   APA concept is still a placeholder and its activity is draft. The team fills those in. Don't invent research for them.
 - **Never scroll**: the whole app is one fixed 1600×900 deck scaled to the screen. Long text shrinks via `.fit`.
 - **Characters must move** (walk, talk, jump, react), not be faces in a box. Style reference: the user's older
@@ -42,7 +43,9 @@ Run: `python -m http.server 8000` in this folder → http://localhost:8000
   Shoes sit under the trouser legs. The script also writes the square tab icon `assets/icon.png` from M1's head.
 - **Characters are drawn with frames only** (Dec 2026): Gemini grid pictures in `assets/frames/sheets/`, no text,
   flat grey background: `memberN-walk.jpg` (3x3: idle 3 + walk 6), `-jump.jpg` (3x2), `-emotes.jpg` (3x2: wave, thumbs,
-  surprised, think, clap, cheer), `-run.jpg` (3x2), `-special.jpg` (3x3 costume: idle, cheer, signature pose).
+  surprised, think, clap, cheer), `-run.jpg` (3x2), `-special.jpg` (3x3 costume: idle, cheer, signature pose), `-talk.jpg` (3x2 gestures, played
+  while the bubble types), `-wait.jpg` (3x3: look around / phone / stretch, played after 8-15 s idle), `-react.jpg`
+  (3x2: facepalm, shrug, point, proud, laugh, sad = moods). M2 has no react sheet yet (moods fall back to emotes).
   `tools/build_frames.py` cuts them into `assets/frames/memberN/*.png`, all scaled to one standing height (jump/run
   matched by head size) and removes background trapped between arm and head. `cast.js` builds `SPRITES` from them:
   members with frames never show the layered rig (moods = emote poses, `outfit special` = costume frames,

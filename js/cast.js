@@ -22,7 +22,13 @@
     return {
       outfit: { idle: [k("idle"), [0, 1, 2, 1]], walk: k("walk"), run: k("run"), jump: k("jump"),
                 wave: [k("emote"), [0]], thumbs: [k("emote"), [1]], hit: [k("emote"), [2]], think: [k("emote"), [3]],
-                clap: [k("emote"), [4]], cheer: [k("emote"), [5]], victory: [k("emote"), [4, 5, 4, 5, 5]] },
+                clap: [k("emote"), [4]], cheer: [k("emote"), [5]], victory: [k("emote"), [4, 5, 4, 5, 5]],
+                // talking gestures (while the speech bubble types), waiting actions (when idle), reactions
+                talk: [k("talk"), [0, 1, 2, 3, 4, 5, 1, 3]],
+                "wait-look": [k("wait-look"), [1, 0, 0, 1, 2, 2, 1]], "wait-phone": [k("wait-phone"), [0, 1, 1, 1, 1, 2]],
+                "wait-stretch": [k("wait-stretch"), [0, 1, 1, 1, 2]],
+                facepalm: [k("react"), [0]], shrug: [k("react"), [1]], point: [k("react"), [2]],
+                proud: [k("react"), [3]], laugh: [k("react"), [4]], sad: [k("react"), [5]] },
       special: { idle: [k("special-idle"), [0, 1, 2, 1]], walk: [k("special-idle"), [0, 1, 2, 1]],
                  victory: [k("special-victory"), [0, 1, 2, 1, 2]], pose: k("special-pose") },
     };
@@ -33,7 +39,10 @@
   SPRITES[4] = { ...(SPRITES[4] || {}), gym: { idle: "dumbbell/c1-idle", curl: ["dumbbell/c2-walk", [3, 2]],
     victory: "dumbbell/c1-victory", jump: "dumbbell/c1-jump" } };
   // moods show an emote pose on members drawn with frames
-  const MOOD_POSE = { happy: "thumbs", laugh: "clap", focus: "think", wow: "hit", wave: "wave" };
+  // (a list = first one the member has; member 2 has no reactions sheet yet)
+  const MOOD_POSE = { happy: ["thumbs"], laugh: ["laugh", "clap"], focus: ["think"], wow: ["hit"], wave: ["wave"],
+    facepalm: ["facepalm", "hit"], shrug: ["shrug", "think"], point: ["point", "wave"], proud: ["proud", "thumbs"], sad: ["sad", "hit"] };
+  const WAITS = ["wait-look", "wait-phone", "wait-stretch"];
 
   // Which expression file means what, per member (see assets/rigs/memberN/faceX.png)
   const MOODS = {
@@ -148,12 +157,13 @@
     /* end of an animation: members drawn with frames go back to breathing, others to the layered rig */
     stopSprite() {
       clearInterval(this.spriteT); this.spriteT = null;
-      if (this.framed && this.anim("idle")) this.loopSprite("idle", 4);
+      if (this.framed && this.anim("idle")) this.idle();
       else this.el.classList.remove("sprite-on");
     }
     loopSprite(name, fps = 10) {
       const a = this.anim(name); if (!a) return null;
       clearInterval(this.spriteT);
+      this.loopName = name;
       let i = 0; this.showFrame(a, i);
       this.spriteT = setInterval(() => this.showFrame(a, ++i), 1000 / fps);
       return () => this.stopSprite();
@@ -162,6 +172,7 @@
       const a = this.anim(name); if (!a) return Promise.resolve(false);
       clearInterval(this.spriteT); this.spriteT = null;
       const token = (this.playing = {});
+      this.loopName = null;
       return new Promise(async (res) => {
         for (let i = 0; i < a.order.length; i++) {
           if (this.playing !== token) return res(true);   // another animation took over
@@ -238,7 +249,24 @@
       this.idle();
     }
     /* idle loop with frames (coach), or back to the layered rig */
-    idle() { this.playing = null; if ((this.frameSet || this.framed) && this.has("idle")) this.loopSprite("idle", 4); else this.stopSprite(); }
+    idle() {
+      this.playing = null;
+      if ((this.frameSet || this.framed) && this.has("idle")) { this.loopSprite("idle", 4); this.planWait(); }
+      else this.stopSprite();
+    }
+    /* like in games: after 8-15 s of standing still, look around, check the phone or stretch */
+    planWait() {
+      clearTimeout(this.waitT);
+      if (!this.framed || this.frameSet || !this.has("wait-look")) return;
+      this.waitT = setTimeout(() => {
+        if (!this.el.isConnected) return;                         // slide is gone: stop
+        const calm = this.loopName === "idle" && !this.playing && !this.walkingNow && !this.talkingNow
+          && this.el.style.visibility !== "hidden" && !this.el.classList.contains("talking");
+        if (!calm) return this.planWait();
+        const pick = WAITS.filter((w) => this.has(w));
+        this.playSprite(pick[Math.floor(Math.random() * pick.length)], { fps: 2.5 });   // ends in idle() -> plans the next one
+      }, 8000 + Math.random() * 7000);
+    }
     async hop() { await this.once("hopping", 360); }
     async shake() { sfx.shake(); await this.once("shaking", 560); }
     async spin() { sfx.poof(); await this.once("spinning", 700); }
@@ -247,11 +275,12 @@
     mood(name, ms) {
       if (this.framed && !this.frameSet) {  // frames: hold an emote pose for a moment
         clearTimeout(this.moodT);
-        const a = name && this.anim(MOOD_POSE[name]);
+        const pose = name && (MOOD_POSE[name] || [name]).find((p) => this.has(p));
+        const a = pose && this.anim(pose);
         if (!a) { if (!name && !this.playing && !this.walkingNow) this.idle(); return; }
-        if (this.playing || this.walkingNow) return;   // don't interrupt a jump or a walk
-        clearInterval(this.spriteT); this.spriteT = null;
-        const token = (this.playing = {});
+        if ((this.playing && this.playing !== this.moodToken) || this.walkingNow) return;   // don't interrupt a jump or a walk
+        clearInterval(this.spriteT); this.spriteT = null; this.loopName = null;
+        const token = (this.playing = this.moodToken = {});
         this.showFrame(a, 0);
         this.moodT = setTimeout(() => { if (this.playing === token) this.idle(); }, ms || 1600);
         return;
@@ -273,6 +302,12 @@
       t.textContent = "";
       b.classList.add("show");
       this.el.classList.add("talking");
+      // members drawn with frames gesture while they speak (unless they are busy with another move)
+      let talkLoop = null;
+      if (this.framed && !this.frameSet && !this.playing && !this.walkingNow && this.has("talk")) {
+        this.loopSprite("talk", 2.6); talkLoop = this.spriteT; this.talkingNow = true;
+      }
+      const endTalk = () => { if (talkLoop && this.spriteT === talkLoop) this.idle(); talkLoop = null; this.talkingNow = false; };
       if (type) {
         for (let i = 1; i <= text.length; i++) {
           if (this.cancelled) break;
@@ -283,7 +318,9 @@
       }
       t.textContent = text;
       this.el.classList.remove("talking");
-      await wait(hold ?? Math.min(3600, 900 + text.length * 32));
+      const rest = hold ?? Math.min(3600, 900 + text.length * 32);
+      await wait(Math.min(700, rest)); endTalk();
+      await wait(Math.max(0, rest - 700));
     }
     hush() { this.el.querySelector(".bubble").classList.remove("show"); this.el.classList.remove("talking"); }
 

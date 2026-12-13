@@ -13,7 +13,9 @@ Member grid sheets (made with Gemini, no text, flat grey background, frames not 
   memberN-walk.jpg    3x3: row 1 idle (3 frames), rows 2-3 walk cycle (6)
   memberN-jump.jpg    3x2: jump (crouch, take-off, rising, top, falling, landing)
   memberN-emotes.jpg  3x2: wave, thumbs up, surprised, thinking, clap, cheer
-Output: assets/frames/memberN/{idle,walk,jump,emote}.png, all scaled to one standing height (STAND px),
+  memberN-talk.jpg    3x2: talking gestures    memberN-wait.jpg 3x3: look around / phone / stretch
+  memberN-react.jpg   3x2: facepalm, shrug, point, proud nod, laugh, sad
+Output: assets/frames/memberN/{idle,walk,jump,emote,...}.png, all scaled to one standing height (STAND px),
 so a member is the same size in every animation. Optional later: memberN-run.jpg (3x2), memberN-special.jpg (3x3).
 Older 5-row one-character sheets are kept in sheets/old/ and are not read any more.
 """
@@ -171,6 +173,9 @@ GRIDS = {  # picture -> rows, and which cells make which strip
     "jump": (2, {"jump": range(0, 6)}),
     "emotes": (2, {"emote": range(0, 6)}),
     "run": (2, {"run": range(0, 6)}),
+    "talk": (2, {"talk": range(0, 6)}),
+    "wait": (3, {"wait-look": range(0, 3), "wait-phone": range(3, 6), "wait-stretch": range(6, 9)}),
+    "react": (2, {"react": range(0, 6)}),  # facepalm, shrug, point, proud nod, laugh, sad
     "special": (3, {"special-idle": range(0, 3), "special-victory": range(3, 6), "special-pose": range(6, 9)}),
 }
 
@@ -216,6 +221,10 @@ def member_grids(m, files):
     stand = {"walk": float(np.median(hts("walk", range(3))))}
     if "emotes" in pics:
         stand["emotes"] = float(hts("emotes", range(6))[1])  # 2nd lowest: thumbs/thinking/clap stand straight
+    # pictures of standing figures: their standing height (frames where the arms stay below the head)
+    for kind, ks in (("talk", range(6)), ("wait", range(6)), ("react", (0, 1, 3))):
+        if kind in pics:
+            stand[kind] = float(np.median(hts(kind, ks)))
     if "special" in pics:
         stand["special"] = float(np.median(hts("special", range(3))))  # row 1 = standing idle in the costume
     def head_w(kind, ks, s):

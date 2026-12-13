@@ -1,11 +1,11 @@
 /* =====================================================================
    ALL LESSON CONTENT LIVES HERE.
    Edit this file to change text. Search for "PLACEHOLDER" to find the
-   parts still missing: Member 1's concepts and Member 5's APA concept.
+   parts still missing: Mika's APA concept.
    Simple HTML is allowed inside strings (<b>, <i>, <br>).
    ===================================================================== */
 
-const PH = (m) => `<span class="ph">[PLACEHOLDER – Member ${m} research: replace this text in js/content.js]</span>`;
+const PH = (m) => `<span class="ph">[PLACEHOLDER – ${["","Noaman","Axl","Azaam","Mohammed","Mika","Vitor"][m]} research: replace this text in js/content.js]</span>`;
 
 window.CONTENT = {
   title: "Say It Clearly",
@@ -13,12 +13,12 @@ window.CONTENT = {
 
   /* Team. Rename "name" to your real names. */
   members: {
-    1: { name: "Member 1", img: "member1", faces: 3 },
-    2: { name: "Member 2", img: "member2", faces: 3 },
-    3: { name: "Member 3", img: "member3", faces: 2 },
-    4: { name: "Member 4", img: "member4", faces: 3 },
-    5: { name: "Member 5", img: "member5", faces: 0 },
-    6: { name: "Member 6", img: "member6", faces: 3 },
+    1: { name: "Noaman", img: "member1", faces: 3 },
+    2: { name: "Axl", img: "member2", faces: 3 },
+    3: { name: "Azaam", img: "member3", faces: 2 },
+    4: { name: "Mohammed", img: "member4", faces: 3 },
+    5: { name: "Mika", img: "member5", faces: 0 },
+    6: { name: "Vitor", img: "member6", faces: 3 },
   },
 
   /* Default student teams for the scoreboard (editable in the app too). */
@@ -38,10 +38,10 @@ window.CONTENT = {
         <div class="two">
           <div class="card part1"><h3>Part 1 · At work</h3>
             <p>You're working in an IT company. Your team is developing a new feature for a client, but a technical problem is delaying delivery. <b>You</b> have to communicate it.</p>
-            <p class="muted">Members 1–3 · minutes 3–38</p></div>
+            <p class="muted">Noaman, Axl & Azaam · minutes 3–38</p></div>
           <div class="card part2"><h3>Part 2 · Your thesis</h3>
             <p>You're starting your bachelor's thesis: <i>The impact of AI coding assistants on debugging performance among bachelor-level IT students.</i></p>
-            <p class="muted">Members 4–6 · minutes 38–73</p></div>
+            <p class="muted">Mohammed, Mika & Vitor · minutes 38–73</p></div>
         </div>` },
       { h: "How it works", html: `
         <ul class="steps">
@@ -60,24 +60,42 @@ window.CONTENT = {
     sub: "Writing to your manager or colleagues",
     core: "How do I start a work email so the reader knows what it is about and takes me seriously?",
     future: "Your first week on internship: emailing your supervisor, asking IT for access, introducing yourself to the team.",
+    intro: `Imagine you are a manager. Every morning you get dozens of emails from employees, clients and other managers. Some are far too long, some never say what the sender wants, and some sound rude even though the sender did not mean it. Now imagine how much time you would save if everyone wrote clearly.<br><br>
+      That is what professional writing is about. It is <b>not</b> about complicated words or sounding intelligent. It is about getting information across <b>clearly, efficiently and respectfully</b>. It has three main areas: <b>structure</b>, <b>professionalism</b> and <b>efficiency</b>.`,
     concepts: [
-      { term: "Subject Line Clarity", text: PH(1), weak: "Subject: question", better: "Subject: Login feature – test server down, delivery at risk", keys: "specific, topic + status, scannable" },
-      { term: "Appropriate Salutations", text: PH(1), weak: "Hey!!", better: "Dear Ms. Jansen, / Hi Tom, (depends on audience)", keys: "audience, formality, name" },
-      { term: "Professional Tone", text: PH(1), weak: "This bug is driving me crazy lol", better: "We found a bug that is slowing down testing.", keys: "calm, neutral, respectful" },
-      { term: "Purpose Statement", text: PH(1), weak: "I wanted to write you about some stuff…", better: "I'm writing to let you know the login feature will be delayed.", keys: "first sentence, why you write" },
-      { term: "Formal Language", text: PH(1), weak: "gonna, wanna, ASAP!!!", better: "I will, I would like to, by Friday 12:00", keys: "no slang, full words, no emoji" },
+      { term: "Subject Line Clarity",
+        text: `Structure starts before the email is even opened: the reader sees the <b>subject line</b> first.<br><br>
+          If the subject is "Important" or "Question", the reader has no idea what the message is about. "Feedback Required by Friday" tells them straight away <b>what it is about and what is expected</b>.`,
+        weak: "Subject: Important", better: "Subject: Feedback Required by Friday", keys: "topic + what is expected, specific, scannable" },
+      { term: "Appropriate Salutations",
+        text: `Professionalism means adapting to <b>who you are writing to</b>.<br><br>
+          "Hi Sarah," can be perfectly fine for a colleague you work with every day. When you write to a professor for the first time, "Dear Professor Smith," is more suitable. The more distant or senior the reader, the more formal the greeting.`,
+        weak: "Hey!! (to a professor you never met)", better: "Dear Professor Smith, / Hi Sarah, (colleague)", keys: "audience, formality, name" },
+      { term: "Professional Tone",
+        text: `Tone also depends on your audience, and it goes wrong more often than we think. In a 2005 series of experiments on email, readers identified the intended tone correctly only <b>56%</b> of the time in one experiment, barely better than guessing (Kruger et al., 2005).<br><br>
+          Why? The writer already knows how the sentence is meant to sound. The reader has no facial expression, body language or voice to go on. <b>Courtesy phrases</b> ask for the same thing without creating tension.`,
+        weak: "Why haven't you sent me the report?", better: "Could you please confirm when the report will be available?", keys: "calm, neutral, respectful, courtesy phrases" },
+      { term: "Purpose Statement",
+        text: `Once the email is open, say <b>why you are writing</b> before anything else. This is BLUF: <b>Bottom Line Up Front</b>.<br><br>
+          A simple build: paragraph 1 states the <b>purpose</b>, paragraph 2 gives the necessary <b>context</b>, the last paragraph says <b>what should happen next</b>. The reader understands faster and can answer faster.`,
+        weak: "I wanted to write you about some stuff…", better: "I'm writing to ask for your feedback on the test plan by Friday.", keys: "purpose first (BLUF), context, next step" },
+      { term: "Formal Language",
+        text: `A common mistake: thinking professional means <b>complicated</b>. Oppenheimer (2006) found that needlessly complex vocabulary made writers seem <b>less</b> intelligent. Less is more: "due to the fact that" → "because", "at this point in time" → "now".<br><br>
+          Still avoid slang and texting abbreviations, but formal must never cost clarity. Prefer the active voice ("The manager approved the request"), because it shows who did what. The goal is not to impress, it is to be understood.`,
+        weak: "Due to the fact that, at this point in time, gonna, ASAP!!!", better: "Because, now, I will, by Friday 12:00", keys: "simple words, no slang, clear > complicated" },
     ],
     activity: {
       name: "Would you send this?", minutes: 5,
       intro: "Three emails to a manager about the same technical problem. Vote for the best one, then say what you would change in it.",
       kind: "vote",
-      note: "Draft material – Member 1, check and adjust.",
+      note: "Draft material – Noaman, check and adjust.",
       options: [
         { label: "Email A", html: `<p><b>Subject:</b> problem</p><p>hey,</p><p>so the thing is not working again and i dont know why. the server keeps crashing and its really annoying. we probably wont make it lol. let me know</p>` },
         { label: "Email B", html: `<p><b>Subject:</b> Login feature – test server issue, delivery at risk</p><p>Dear Mark,</p><p>I'm writing to let you know that the test server for the login feature has crashed three times today. Because of this, we cannot finish testing on schedule, and Friday's delivery is at risk.</p><p>The backend team is looking into the cause. I will update you tomorrow at 10:00.</p><p>Could you let me know whether I should inform the client today?</p><p>Kind regards,<br>Sam</p>` },
         { label: "Email C", html: `<p><b>Subject:</b> Update regarding the ongoing developments concerning several aspects of the project</p><p>Dear Sir or Madam,</p><p>I hope this email finds you well. I would like to take this opportunity to inform you about a number of matters. As you may or may not be aware, there have been certain occurrences relating to infrastructure that may have potential implications on some timelines going forward, although it is not yet entirely clear to what extent…</p>` },
       ],
-      answer: `<b>Best: Email B.</b> Clear subject with topic + status, right salutation, purpose in the first sentence, calm tone, a next step and a question.<br>
+      answer: `<b>Three questions for every email:</b> Does the reader understand <b>why</b> I am writing? Do they know <b>what is expected</b> of them? Did I say it <b>respectfully</b>?<br>
+        <b>Best: Email B.</b> Clear subject with topic + status, right salutation, purpose in the first sentence, calm tone, a next step and a question.<br>
         <b>A</b> is too informal (no capitals, "lol", vague subject). <b>C</b> is formal but says nothing: no purpose, no facts, wrong salutation for a manager you know.`,
     },
   },
@@ -88,7 +106,7 @@ window.CONTENT = {
     title: "Writing Messages People Can Actually Understand",
     sub: "Communicating project updates",
     core: "How do I explain a technical problem so that the reader understands it the first time and knows what to do?",
-    intro: `Member 1 showed how to start an email the right way. But a good subject line and greeting don't help if the message itself is a wall of text. In IT this happens quickly: we know all the details, so we write all the details. The reader only wants to know <b>what is going on, what it means for them, and what they need to do.</b><br><br>
+    intro: `Noaman showed how to start an email the right way. But a good subject line and greeting don't help if the message itself is a wall of text. In IT this happens quickly: we know all the details, so we write all the details. The reader only wants to know <b>what is going on, what it means for them, and what they need to do.</b><br><br>
       In our scenario, a bug is delaying the new login feature. Before anyone tells the client, our project manager <b>Sarah</b> needs an update. She is not a developer, so "the API returns a 401" means nothing to her.`,
     future: "Weekly status updates, sprint reviews, Slack/Teams messages, and the report you write after your internship.",
     concepts: [
@@ -156,7 +174,7 @@ window.CONTENT = {
     title: "Handling Difficult Workplace Conversations",
     sub: "Managing clients and professional relationships",
     core: "How do I say something hard at work without losing the trust of the person I'm writing to?",
-    intro: `Member 1 showed how to start an email the right way, member 2 showed how to make it clear and short. But what if the news inside the email is bad? The deadline is missed, the client is angry, or your colleague is not answering for three days. Most people don't mess up here because they can't write. They mess up because they <b>panic, wait too long, or get defensive</b> and blame someone.<br><br>
+    intro: `Noaman showed how to start an email the right way, Axl showed how to make it clear and short. But what if the news inside the email is bad? The deadline is missed, the client is angry, or your colleague is not answering for three days. Most people don't mess up here because they can't write. They mess up because they <b>panic, wait too long, or get defensive</b> and blame someone.<br><br>
       Most of us go on internship next semester, and as an intern you will 100% have to write one of these emails. Probably in your first month. In our scenario the team is building a new feature for a client, but a technical problem is delaying the delivery. Now somebody has to tell the client. <b>That somebody is you.</b>`,
     future: "Your internship: telling your supervisor you're behind, chasing a colleague for input, answering a client complaint.",
     concepts: [
@@ -178,7 +196,7 @@ window.CONTENT = {
           <b>E – Empathetic:</b> think about how the other person will feel<br>
           <b>C – Clear:</b> say the main message directly and explain why<br>
           <b>H – Honest:</b> take responsibility for what was in your control, no blaming<br><br>
-          Zehnder (2015) adds: tell the client when it becomes clear the deadline <i>might</i> slip, not after it's already missed, and always bring a plan or alternative together with the problem.<br><br>Watch out for hiding in passive voice: "mistakes were made" sounds like nobody is responsible (callback to Member 2).`,
+          Zehnder (2015) adds: tell the client when it becomes clear the deadline <i>might</i> slip, not after it's already missed, and always bring a plan or alternative together with the problem.<br><br>Watch out for hiding in passive voice: "mistakes were made" sounds like nobody is responsible (callback to Axl).`,
         weak: "Mistakes were made by the backend team, so the delivery is late.", better: "We found a bug and will miss Friday. Our plan: fix it this week and deliver on 21 November.", keys: "TECH, early, own it, bring a solution, no blame" },
     ],
     activity: {
@@ -322,7 +340,7 @@ window.CONTENT = {
           <b>R – Relevance:</b> does it fit your research question?<br>
           <b>A – Authority:</b> who wrote it, and are they an expert?<br>
           <b>A – Accuracy:</b> is it peer-reviewed, and can you check the data?<br>
-          <b>P – Purpose:</b> does someone want to sell you something? (Remember the email signature survey from Member 3.)<br><br>
+          <b>P – Purpose:</b> does someone want to sell you something? (Remember the email signature survey from Azaam.)<br><br>
           Then don't just drop the evidence in: <b>introduce it, give it, and explain what it shows</b> for your claim. Evidence never speaks for itself (University of North Carolina Writing Center, n.d.-a).`,
         weak: "Studies show AI is better.", better: "Students using an assistant fixed bugs 12% faster (Lee & Park, 2024), which suggests the tool saves time on simple errors.", keys: "CRAAP test, cite every borrowed claim, introduce + give + explain" },
       { term: "Paraphrasing vs. Quoting",
@@ -341,7 +359,7 @@ window.CONTENT = {
           · <b>AI tools:</b> follow your school's rules. If you use AI output, say how you used it and cite the tool, for example (OpenAI, 2025), as the APA Style team explains (McAdoo, 2023).`,
         weak: "Copy-paste a paragraph without a source", better: "Paraphrase, cite, and keep track of every source while you read", keys: "credit ideas, notes with sources, cite while writing, AI tools count too" },
       { term: "Critical Analysis vs. Summary",
-        text: `A <b>summary</b> tells what a source says. <b>Critical analysis</b> tells how strong the source is and what it means for your thesis. You need both, but a literature review that only summarises is a list, not an argument (callback to Member 4).<br><br>
+        text: `A <b>summary</b> tells what a source says. <b>Critical analysis</b> tells how strong the source is and what it means for your thesis. You need both, but a literature review that only summarises is a list, not an argument (callback to Mohammed).<br><br>
           <b>Three questions for every source:</b><br>
           1. What did they find?<br>
           2. How did they find it? Sample size, which students, which bugs, and how it was measured.<br>
@@ -349,13 +367,13 @@ window.CONTENT = {
           Analysis also means comparing sources: where do they agree, where do they disagree, and why (University of North Carolina Writing Center, n.d.-b)?<br>
           <b>Words that show analysis:</b> <i>however, this suggests, a limitation is, in contrast to, this supports.</i>`,
         weak: "Lee and Park found that students were faster.", better: "Lee and Park found that students were faster, but they tested only 20 students on easy bugs, so the result may not hold for complex code.", keys: "what, how, so what, compare sources" },
-      { term: "Proper APA Referencing Styles (in-text and bibliography)", text: `<span class="ph">[PLACEHOLDER – Member 5: the updated document has no APA text yet (it has "Argument Development" instead, which Member 6 already covers). Add the APA 7 explanation here.]</span>`, weak: "(lee, park, 2024, page 4) / www.journal.com", better: "In-text: (Lee & Park, 2024) · List: Lee, J., & Park, S. (2024). Title in sentence case. <i>Journal Name, 8</i>(2), 10–25. https://doi.org/…", keys: "APA 7, author–date, & vs and, et al., DOI" },
+      { term: "Proper APA Referencing Styles (in-text and bibliography)", text: `<span class="ph">[PLACEHOLDER – Mika: the updated document has no APA text yet (it has "Argument Development" instead, which Vitor already covers). Add the APA 7 explanation here.]</span>`, weak: "(lee, park, 2024, page 4) / www.journal.com", better: "In-text: (Lee & Park, 2024) · List: Lee, J., & Park, S. (2024). Title in sentence case. <i>Journal Name, 8</i>(2), 10–25. https://doi.org/…", keys: "APA 7, author–date, & vs and, et al., DOI" },
     ],
     activity: {
       name: "The Plagiarism Investigation", minutes: 5,
       intro: "You are the exam committee. Read the evidence and answer the four questions.",
       kind: "investigation",
-      note: "Draft material (fictional article) – Member 5, check and adjust.",
+      note: "Draft material (fictional article) – Mika, check and adjust.",
       evidence: [
         { label: "Original article (fictional)", html: `<p><i>Lee, J., & Park, S. (2024). AI assistants and novice debugging. Journal of Computing Education, 8(2), 10–25.</i></p><p>"In our experiment with 20 second-year students, participants who used an AI coding assistant located and fixed syntax errors 12% faster than the control group. However, when asked to explain their fixes afterwards, they gave correct explanations less often, which suggests that speed gains may come at the cost of understanding."</p>` },
         { label: "Student version", html: `<p>In an experiment with 20 second-year students, people who used an AI coding assistant found and fixed syntax errors 12% quicker than the control group. But when they were asked to explain their fixes afterwards, they gave correct explanations less often, which suggests that speed gains may come at the cost of understanding.</p>` },
@@ -376,7 +394,7 @@ window.CONTENT = {
     title: "Presenting, Documenting and Defending Your Work",
     sub: "Turning research into an argument a jury trusts",
     core: "My thesis has good ideas, but how do I make a reader (and a committee) trust it and follow it from the first page to the last?",
-    intro: `Member 4 showed how to start a thesis. Member 5 showed how to use evidence and cite it correctly. This is the last step: turning research into a convincing argument, presenting data honestly, drawing conclusions the data supports, and defending the work in front of a jury.<br><br>
+    intro: `Mohammed showed how to start a thesis. Mika showed how to use evidence and cite it correctly. This is the last step: turning research into a convincing argument, presenting data honestly, drawing conclusions the data supports, and defending the work in front of a jury.<br><br>
       A reader or jury only sees your text and hears your answers, not your thinking. If the argument has gaps, the paragraphs don't connect, the chart is misleading, or the conclusion promises more than the data shows, <b>trust drops</b> – even when the research itself was good.`,
     future: "Your internship report, justifying a technical decision to your team, charts in a project status report, and the graduation jury.",
     concepts: [
@@ -499,11 +517,11 @@ window.CONTENT = {
   /* ===================== SUMMARY NOTES (handout) ===================== */
   summary: [
     { part: "Part 1 · Workplace", rows: [
-      ["Subject Line Clarity (M1)", "Topic + status in a few words.", "Could the reader find this email in a search next month?"],
+      ["Subject Line Clarity (M1)", "Topic + what is expected, e.g. 'Feedback Required by Friday'.", "Does the subject say what I need?"],
       ["Appropriate Salutations (M1)", "Match the audience and formality.", "Did I use the right name and greeting?"],
-      ["Professional Tone (M1)", "Calm, neutral, respectful.", "Would I be fine if my manager forwarded this?"],
-      ["Purpose Statement (M1)", "Say why you write in the first sentence.", "Is the purpose in line 1?"],
-      ["Formal Language (M1)", "No slang, no emoji, full words.", "Any 'gonna', 'lol', '!!!'?"],
+      ["Professional Tone (M1)", "Readers guess tone right only ~56% of the time: use courtesy phrases.", "Could this sound rude without my voice?"],
+      ["Purpose Statement (M1)", "BLUF: purpose → context → next step.", "Is the purpose in line 1?"],
+      ["Formal Language (M1)", "Simple beats complicated; no slang.", "Any 'due to the fact that' or 'lol'?"],
       ["Conciseness (M2)", "Short, with words your reader knows.", "Can I delete this without losing meaning?"],
       ["Paragraph Structure (M2)", "One idea per paragraph, main point first (BLUF).", "Is my main point in the first two sentences?"],
       ["Active vs. Passive (M2)", "Active by default, passive on purpose.", "Is it clear who does what?"],
@@ -546,6 +564,7 @@ window.CONTENT = {
     "Giurge, L. M., & Bohns, V. K. (2021). You don't need to answer right away! Organizational Behavior and Human Decision Processes, 167, 114–128. https://doi.org/10.1016/j.obhdp.2021.08.002",
     "Grammarly. (2024, January 29). How to write professional Slack messages, with 8 Slack etiquette tips. https://www.grammarly.com/blog/writing-tips/professional-slack-messages/",
     "Howard, R. M. (1995). Plagiarisms, authorships, and the academic death penalty. College English, 57(7), 788–806. https://doi.org/10.2307/378403",
+    "Kruger, J., Epley, N., Parker, J., & Ng, Z.-W. (2005). Egocentrism over e-mail: Can we communicate as well as we think? Journal of Personality and Social Psychology, 89(6), 925–936. https://doi.org/10.1037/0022-3514.89.6.925",
     "McAdoo, T. (2023, April 7). How to cite ChatGPT. APA Style Blog. https://apastyle.apa.org/blog/how-to-cite-chatgpt",
     "McGill University. (n.d.). The oral defence.",
     "Meriam Library, California State University, Chico. (2010). Evaluating information: Applying the CRAAP test. https://library.csuchico.edu/sites/default/files/craap-test.pdf",
@@ -554,6 +573,7 @@ window.CONTENT = {
     "Oklahoma State University Spears School of Business. (n.d.). Email communication guide.",
     "Onuoha, L. (2026, February 9). Effective strategies for communicating bad news. University of Maryland, Project Management Center for Excellence.",
     "Ontario Institute for Studies in Education. (n.d.). How to write cohesively. University of Toronto.",
+    "Oppenheimer, D. M. (2006). Consequences of erudite vernacular utilized irrespective of necessity: Problems with using long words needlessly. Applied Cognitive Psychology, 20(2), 139–156. https://doi.org/10.1002/acp.1178",
     "Penn State College of Earth and Mineral Sciences. (n.d.). E-mail etiquette. Style for Students Online.",
     "Purdue University Online Writing Lab. (n.d.). APA tables and figures; Choosing passive voice; Toulmin argument; Transitional devices; Email etiquette.",
     "Rice, M., White, E., & Bircher, J. (n.d.). Coherence and flow: From old to new information. Yale Poorvu Center.",
@@ -571,7 +591,7 @@ window.CONTENT = {
     "University of Wisconsin-Madison Writing Center. (n.d.). Use the active voice. https://writing.wisc.edu/handbook/ccs_activevoice/",
     "Vignovic, J. A., & Thompson, L. F. (2010). Computer-mediated cross-cultural collaboration: Attributing communication errors to the person versus the situation. Journal of Applied Psychology, 95(2), 265–276. https://doi.org/10.1037/a0018628",
     "Yang, B. W., Vargas Restrepo, C., Stanley, M. L., & Marsh, E. J. (2021). Truncating bar graphs persistently misleads viewers. Journal of Applied Research in Memory and Cognition, 10(2), 298–311. https://doi.org/10.1016/j.jarmac.2020.10.002",
-    "Member 4 sources: Medium (FINER research questions); Scribbr (hypothesis); ThesisAI (thesis statement); UNC Writing Center (literature reviews); Antioch University (academic tone); Epic Essay (essay format).",
-    "<span class='ph'>[PLACEHOLDER – add references for Member 1 (and Member 5's APA part)]</span>",
+    "Mohammed sources: Medium (FINER research questions); Scribbr (hypothesis); ThesisAI (thesis statement); UNC Writing Center (literature reviews); Antioch University (academic tone); Epic Essay (essay format).",
+    "<span class='ph'>[PLACEHOLDER – add references for Mika's APA part]</span>",
   ],
 };
