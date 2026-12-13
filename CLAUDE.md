@@ -11,8 +11,8 @@ Run: `python -m http.server 8000` in this folder → http://localhost:8000
 ## Goals the team set (keep these)
 - **All material students need is inside the app** (concepts, activity cards, extracts, checklists, model answers,
   summary handout). Students must never need outside research.
-- Members 1, 2 and 5 still have **placeholder** concept text (`PH(m)` in `js/content.js`) and draft activity
-  material; the team fills those in. Don't invent research for them.
+- Member 1 still has **placeholder** concept text (`PH(1)` in `js/content.js`) and a draft activity; Member 5's
+  APA concept is still a placeholder and its activity is draft. The team fills those in. Don't invent research for them.
 - **Never scroll**: the whole app is one fixed 1600×900 deck scaled to the screen. Long text shrinks via `.fit`.
 - **Characters must move** (walk, talk, jump, react), not be faces in a box. Style reference: the user's older
   project "rewind-jeffs-day" (paper grain, big bold type, soft rounded cards, tilted labels, stamps, timeline).

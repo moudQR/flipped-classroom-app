@@ -311,7 +311,8 @@
         body.appendChild(h(`<div class="col fit">${intro}<div class="mail">${a.text}</div></div>`));
         const right = h(`<div class="col"></div>`);
         right.appendChild(checklist(a.checklist));
-        right.appendChild(actions([revealBtn("Reveal model rewrite", `<div class="mail">${a.answer}</div>`)]));
+        const extra = `${a.point ? `<p class="point"><b>What to point out:</b> ${a.point}</p>` : ""}${a.discuss ? `<p class="point"><b>Discuss:</b> ${a.discuss.join(" · ")}</p>` : ""}${a.bridge ? `<p class="point"><b>Bridge:</b> ${a.bridge}</p>` : ""}`;
+        right.appendChild(actions([revealBtn("Reveal model rewrite", `<div class="mail">${a.answer}</div>${extra}`)]));
         body.appendChild(right);
       }
 
