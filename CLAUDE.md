@@ -24,6 +24,9 @@ Run: `python -m http.server 8000` in this folder → http://localhost:8000
 - `js/content.js` – ALL lesson text (`window.CONTENT`): members, teams, sections, summary rows, references.
 - `js/app.js` – deck scaling, slides per section (`slidesFor`), navigation (`#page/slideIndex`), timers,
   scoreboard (localStorage `sic.*`), reveal modal, `fit()`, bar chart, fast-forward transition between sections.
+  Opening screen (`showOpening`/`startLesson`): fixed full-window layer (curtains/valance at the window edges, `.op-box`
+  1600x900 scaled via --k in `scaleDeck`), marquee title, stickers, doodles, characters run in; shown on load without a
+  #page, at `#start`, or with ◀ on the first slide; START (click/Space/→/Enter) cheers, starts the session clock, opens intro.
   Also: big timer pop-up (⛶ / key T), email checker (`CHECKS`/`RX`; an activity opts in with `checker:` in
   content.js), buzzer quiz section (`type: "quiz"`, min 68–73, keys 1–4 teams / A–D answers).
 - `js/skits.js` – the animated opening scene of every section (`window.SKITS`), a list of actions; see file header.

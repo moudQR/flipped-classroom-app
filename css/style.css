@@ -775,3 +775,105 @@ mark.m-fi { background: #fde59b; } mark.m-ja { background: #dccff5; } mark.m-pa 
 .bd-bench .glass { position: absolute; right: 22%; bottom: 100%; width: 16px; height: 22px; border: 3px solid var(--ink); border-top: 0; background: linear-gradient(transparent 35%, #9fd3ffcc 35%); }
 /* hall: name tags sit above the audience heads */
 .stage-box:has(.bd-crowd) .rig .nametag { bottom: 10px; z-index: 4; }
+
+/* ===================== OPENING SCREEN =====================
+   .opening fills the whole window (curtains + valance at the window edges);
+   .op-box is the 1600x900 content, scaled like the deck; wall, floor, flags and crowd run past its sides. */
+.opening { position: fixed; inset: 0; z-index: 1000; overflow: hidden; --k: 1; --side: 0px;
+  opacity: 0; transition: opacity .5s, transform .6s cubic-bezier(.6,0,.4,1); user-select: none; }
+.opening.on { opacity: 1; }
+.opening.out { opacity: 0; transform: scale(1.06); pointer-events: none; }
+.op-wall { position: absolute; inset: 0; background: radial-gradient(70% 80% at 50% 8%, #46538a 0, #283259 45%, #161c36 100%); }
+.op-wall::after { content: ""; position: absolute; inset: 0; opacity: .35; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.op-box { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform: translate(-50%, -50%) scale(var(--k)); }
+
+/* sky: stars + drifting writing doodles */
+.op-sky i { position: absolute; left: var(--x); top: var(--y); width: 4px; height: 4px; border-radius: 50%; background: #fff; animation: twinkle 3s ease-in-out infinite; animation-delay: var(--d); }
+.op-sky i:nth-child(3n) { width: 6px; height: 6px; background: #ffe7a3; box-shadow: 0 0 8px #ffd76a; }
+.op-doodles { position: absolute; inset: 0; } .op-doodles span { position: absolute; left: var(--x); bottom: 180px; font: 800 17px var(--font); color: #fff; white-space: nowrap;
+  background: rgba(255,255,255,.08); border: 2px dashed rgba(255,255,255,.28); border-radius: 10px; padding: 5px 10px;
+  opacity: 0; animation: opdoodle 20s linear infinite; animation-delay: var(--d); }
+@keyframes opdoodle { 0% { opacity: 0; transform: translateY(0) rotate(var(--r)); } 12%, 70% { opacity: .5; }
+  100% { opacity: 0; transform: translateY(-560px) rotate(calc(var(--r) * -1)); } }
+
+/* flags across the full width */
+.op-bunting { position: absolute; left: -900px; right: -900px; top: 34px; height: 40px; display: flex; justify-content: space-around; z-index: 2; }
+.op-bunting::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 3px; background: #0d1226; }
+.op-bunting i { width: 30px; height: 32px; margin-top: 4px; clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: 50% 0;
+  background: var(--sun); animation: flag 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.3s); }
+.op-bunting i:nth-child(4n+2) { background: var(--coral); } .op-bunting i:nth-child(4n+3) { background: var(--teal); } .op-bunting i:nth-child(4n) { background: #fff; }
+.opening .bd-spot { top: 0; height: 640px; width: 260px; z-index: 1; opacity: .8; }
+
+/* stage floor + crowd, wider than the box */
+.op-floor { position: absolute; left: -1200px; right: -1200px; bottom: 0; height: 96px;
+  background: linear-gradient(#7a56c6, #5a3ba0); border-top: 8px solid #f6b93b; box-shadow: 0 -4px 0 #0d1226; }
+.op-floor::after { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 3px; background: repeating-linear-gradient(90deg, #ffffff30 0 60px, transparent 60px 120px); }
+.op-stage, .opening .op-stage .stage-box { position: absolute; inset: 0; height: 900px !important; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; overflow: visible; }
+.opening .rig { --h: 318px; bottom: 82px; }
+.opening .rig .nametag { bottom: -30px; font-size: 15px; padding: 6px 12px; z-index: 4; }
+.op-crowd { position: absolute; left: -1200px; right: -1200px; bottom: -46px; height: 60px; display: flex; justify-content: space-between; z-index: 4; pointer-events: none; }
+.op-crowd i { width: 54px; height: 58px; border-radius: 27px 27px 0 0; background: #10152a; position: relative; animation: bob 1.4s ease-in-out infinite; animation-delay: calc(var(--i) * -.37s); }
+.op-crowd i::before { content: ""; position: absolute; left: 12px; top: -26px; width: 30px; height: 30px; border-radius: 50%; background: #10152a; }
+.opening.go .op-crowd i { animation: opcheer .35s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.09s); }
+@keyframes opcheer { to { transform: translateY(-16px); } }
+
+/* title on a marquee board */
+.op-top { position: absolute; left: 0; right: 0; top: 84px; text-align: center; z-index: 5; }
+.op-kicker { display: inline-block; font: 900 14px var(--font); letter-spacing: 4px; color: #fff; background: var(--plum);
+  padding: 8px 18px; border-radius: 999px; transform: rotate(-1.5deg); box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+.op-marquee { position: relative; display: inline-block; margin: 16px 0 20px; padding: 30px 56px 28px; border-radius: 26px;
+  background: linear-gradient(#202a4e, #151b35); border: 5px solid #f6b93b; box-shadow: 0 10px 0 #b5561f, 0 18px 30px rgba(0,0,0,.45); }
+.op-bulbs { position: absolute; inset: 11px; pointer-events: none; }
+.op-marquee .bulb { position: absolute; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; background: #ffe7a3;
+  box-shadow: 0 0 8px 2px #ffd25e; animation: opbulb 1s steps(1) infinite; }
+.op-marquee .bulb:nth-of-type(2n) { animation-delay: -.5s; }
+.op-marquee .bulb.t { top: 0; left: var(--p); } .op-marquee .bulb.b { top: 100%; left: var(--p); }
+.op-marquee .bulb.l { left: 0; top: var(--p); } .op-marquee .bulb.r { left: 100%; top: var(--p); }
+@keyframes opbulb { 50% { background: #7a6a3a; box-shadow: none; } }
+.opening.go .op-marquee .bulb { animation-duration: .2s; }
+.op-title { margin: 0; font: 400 78px/1 "Press Start 2P", monospace; color: var(--sun); letter-spacing: 4px; white-space: nowrap;
+  text-shadow: 0 6px 0 #b5561f, 0 12px 0 rgba(0,0,0,.35); }
+.op-title span { display: inline-block; }
+.op-title i.sp { width: .6em; animation: none; }
+.op-title i { display: inline-block; font-style: normal;
+  animation: opdrop .55s cubic-bezier(.3,1.6,.5,1) backwards, opwave 2.6s ease-in-out infinite;
+  animation-delay: calc(.25s + var(--i) * .06s), calc(var(--i) * .13s); }
+@keyframes opdrop { from { transform: translateY(-160px) rotate(-20deg); opacity: 0; } }
+@keyframes opwave { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+.op-sticker { position: absolute; font: 900 15px/1.15 var(--font); color: var(--ink); padding: 10px 14px; border-radius: 12px;
+  box-shadow: 0 5px 0 rgba(0,0,0,.3); animation: opstick .5s cubic-bezier(.3,1.7,.5,1) backwards; }
+.op-sticker.s1 { right: -78px; top: -34px; background: #fffaf0; transform: rotate(9deg); animation-delay: 1.3s; }
+.op-sticker.s2 { left: -86px; bottom: -30px; background: var(--sun); transform: rotate(-8deg); animation-delay: 1.6s; }
+.op-sticker::before { content: ""; position: absolute; left: 50%; top: -9px; width: 46px; height: 16px; margin-left: -23px;
+  background: rgba(255,255,255,.55); transform: rotate(-4deg); }
+@keyframes opstick { from { scale: 2.2; opacity: 0; } }
+.op-parts { display: flex; gap: 18px; justify-content: center; }
+.op-part { font: 700 20px var(--font); color: #fff; padding: 11px 20px; border-radius: 16px; box-shadow: 0 5px 0 rgba(0,0,0,.28); }
+.op-part b { font-weight: 900; letter-spacing: 2px; margin-right: 8px; opacity: .85; }
+.op-part.p1 { background: var(--coral); transform: rotate(-1.2deg); }
+.op-part.p2 { background: var(--teal); transform: rotate(1.2deg); }
+
+.op-start { position: absolute; left: 50%; top: 384px; translate: -50% 0; z-index: 6; font: 900 26px var(--font); letter-spacing: 1px;
+  color: var(--ink); background: var(--sun); border: 4px solid var(--ink); border-radius: 22px; padding: 18px 34px; cursor: pointer;
+  box-shadow: 0 8px 0 var(--ink); animation: oppulse 1.6s ease-in-out infinite; }
+.op-start .arr { display: inline-block; animation: oparr .8s ease-in-out infinite alternate; }
+@keyframes oparr { to { transform: translateX(5px); } }
+.op-start:hover { background: #ffd36b; }
+.op-start:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--ink); }
+@keyframes oppulse { 0%,100% { scale: 1; } 50% { scale: 1.05; } }
+.op-hint { position: absolute; left: 50%; top: 470px; translate: -50% 0; z-index: 6; white-space: nowrap;
+  font: 700 14px var(--font); color: rgba(255,255,255,.72); }
+
+/* curtains + valance at the window edges (outside the box, so they cover the sides on any screen) */
+.op-curtain { position: absolute; top: 0; bottom: 0; z-index: 7; width: calc(var(--side) * .35 + 96px * var(--k));
+  background: repeating-linear-gradient(90deg, #b3344c 0 calc(18px * var(--k)), #8f2238 calc(18px * var(--k)) calc(34px * var(--k)));
+  box-shadow: inset -10px 0 24px #0006; transform-origin: 50% 0; animation: curtain 6s ease-in-out infinite; }
+.op-curtain.l { left: 0; border-radius: 0 0 calc(160px * var(--k)) 0; }
+.op-curtain.r { right: 0; border-radius: 0 0 0 calc(160px * var(--k)); animation-delay: -3s; box-shadow: inset 10px 0 24px #0006; }
+.op-curtain::after { content: ""; position: absolute; top: 46%; width: calc(26px * var(--k)); height: calc(70px * var(--k)); border-radius: 12px; background: #f6b93b; box-shadow: 0 4px 0 #b5561f; }
+.op-curtain.l::after { right: calc(20px * var(--k)); } .op-curtain.r::after { left: calc(20px * var(--k)); }
+.op-valance { position: absolute; left: 0; right: 0; top: 0; height: calc(34px * var(--k)); z-index: 8;
+  background: radial-gradient(circle at 50% 0, #b3344c calc(30px * var(--k)), transparent calc(31px * var(--k))) 0 0 / calc(60px * var(--k)) calc(34px * var(--k)) repeat-x,
+    linear-gradient(#b3344c, #b3344c) 0 0 / 100% calc(12px * var(--k)) no-repeat;
+  filter: drop-shadow(0 4px 0 #f6b93b) drop-shadow(0 6px 8px #0007); }

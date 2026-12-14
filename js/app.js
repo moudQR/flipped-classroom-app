@@ -23,7 +23,12 @@
 
   /* ---------------- deck scaling ---------------- */
   const deck = $("#deck");
-  function scaleDeck() { deck.style.transform = `scale(${Math.min(innerWidth / 1600, innerHeight / 900)})`; }
+  function scaleDeck() {
+    const k = Math.min(innerWidth / 1600, innerHeight / 900);
+    deck.style.transform = `scale(${k})`;
+    const op = document.querySelector(".opening");   // the opening screen fills the whole window, its content scales like the deck
+    if (op) { op.style.setProperty("--k", k); op.style.setProperty("--side", Math.max(0, (innerWidth - 1600 * k) / 2) + "px"); }
+  }
   addEventListener("resize", scaleDeck); scaleDeck();
 
   /* shrink text inside .fit boxes until it fits (never a scrollbar) */
@@ -646,6 +651,7 @@
 
   function go(d) {
     dir = d;
+    if (d < 0 && PAGES.indexOf(cur.p) === 0 && cur.i === 0 && !(cur.slides[0].sub && cur.slides[0].sub()[0] > 0)) return showOpening();
     const sl = cur.slides[cur.i];
     if (sl && sl.step && sl.step(d)) return;
     const i = cur.i + d;
@@ -665,6 +671,7 @@
     if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); closeModal(); go(-1); }
   });
   window.addEventListener("hashchange", () => {
+    if (location.hash === "#start") return showOpening();
     const [id] = parse();
     if (cur.p && id !== cur.p.id) fastForward(render); else render();
   });
@@ -691,7 +698,7 @@
     st.appendChild(h(`<span>${label}</span>`));
     const atEnd = PAGES.indexOf(cur.p) === PAGES.length - 1 && cur.i === cur.slides.length - 1;
     $("#nextBtn").disabled = atEnd && !(sub && sub[0] < sub[1] - 1);
-    $("#prevBtn").disabled = PAGES.indexOf(cur.p) === 0 && cur.i === 0 && !(sub && sub[0] > 0);
+    $("#prevBtn").disabled = false;   // ◀ on the first slide opens the opening screen
   }
 
   /* ---------------- fast-forward transition between sections ---------------- */
@@ -718,6 +725,97 @@
     $(".runner", ff).style.animation = "none"; void ff.offsetWidth; $(".runner", ff).style.animation = "";
     requestAnimationFrame(step);
   }
+
+  /* ---------------- opening screen (shown while students come in) ----------------
+     Opens when the app starts without a #page, at #start, or with ◀ on the very first slide.
+     START (click, Space, → or Enter): everyone cheers, the session clock starts, the lesson begins. */
+  let opening = null;
+  const DOODLES = ["✉", "Dear Ms. Jansen,", "BLUF", "(Lee & Park, 2024)", "Kind regards,", "?!", "✓", "Subject: …", "RQ", "p. 12", "→ by Friday", "“ ”"];
+  function showOpening() {
+    if (opening) return;
+    const letters = (w, o) => [...w].map((c, i) => (c === " " ? `<i class="sp"> </i>` : `<i style="--i:${i + o}">${c}</i>`)).join("");
+    const bulbs = (n, side) => Array.from({ length: n }, (_, i) => `<b class="bulb ${side}" style="--p:${((i + 0.5) / n) * 100}%"></b>`).join("");
+    const el = h(`<div class="opening">
+      <div class="op-wall"></div>
+      <div class="op-box">
+        <div class="op-sky">${Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 53) % 100}%;--y:${(i * 37) % 60}%;--d:${(i % 6) * -0.5}s"></i>`).join("")}</div>
+        <div class="op-doodles">${DOODLES.map((d, i) => `<span style="--x:${i % 2 ? 87 + (i % 3) * 2.5 : 5 + (i % 3) * 2.5}%;--d:${-i * 1.7}s;--r:${(i % 5) * 4 - 8}deg">${d}</span>`).join("")}</div>
+        <div class="op-bunting">${Array.from({ length: 60 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>
+        <div class="bd-spot s1"></div><div class="bd-spot s2"></div>
+        <div class="op-floor"></div>
+        <div class="op-stage"></div>
+        <div class="op-crowd">${Array.from({ length: 64 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>
+        <div class="op-top">
+          <div class="op-kicker">FLIPPED CLASSROOM · 75 MINUTES · 6 PRESENTERS</div>
+          <div class="op-marquee"><div class="op-bulbs">${bulbs(24, "t")}${bulbs(24, "b")}${bulbs(4, "l")}${bulbs(4, "r")}</div>
+            <h1 class="op-title"><span>${letters("SAY IT", 0)}</span> <span>${letters("CLEARLY", 7)}</span></h1>
+            <div class="op-sticker s1">No googling<br>needed ✓</div>
+            <div class="op-sticker s2">Win points<br>for your team ★</div>
+          </div>
+          <div class="op-parts">
+            <span class="op-part p1"><b>PART 1</b> Professional communication at work</span>
+            <span class="op-part p2"><b>PART 2</b> Academic writing for your bachelor's thesis</span>
+          </div>
+        </div>
+        <button class="op-start" title="Start the lesson (Space / →)"><span class="arr">▶</span> START THE LESSON</button>
+        <div class="op-hint">Space · → · Enter to start &nbsp;·&nbsp; sit with your team &nbsp;·&nbsp; psst: click a character</div>
+      </div>
+      <div class="op-valance"></div>
+      <div class="op-curtain l"></div><div class="op-curtain r"></div>
+    </div>`);
+    document.body.appendChild(el);
+    opening = { el, rigs: [] };
+    scaleDeck();
+    if (window.Cast) {
+      const st = new Cast.Stage($(".op-stage", el), "opening");
+      st.el.querySelector(".stage-ctl").remove();
+      opening.stage = st;
+      // they run in from both wings, then turn and wave
+      [1, 2, 3, 4, 5, 6].forEach((m, i) => {
+        const r = st.add(m, { x: i < 3 ? -12 : 112, height: 318, name: C.members[m].name, hidden: true });
+        opening.rigs.push(r);
+        const order = [2, 1, 0, 0, 1, 2][i];
+        setTimeout(() => el.isConnected && !opening.leaving && r.enter(i < 3 ? "left" : "right", 14 + i * 14.4, 11)
+          .then(() => r.mood("wave", 1400)), 500 + order * 380 + (i >= 3 ? 190 : 0));
+      });
+      // now and then someone waves, jumps or strikes a pose (they also look around / stretch by themselves)
+      const tick = () => {
+        if (!opening || !el.isConnected) return;
+        const r = opening.rigs[Math.floor(Math.random() * 6)];
+        if (r && !r.playing && !r.walkingNow) {
+          const pick = Math.random();
+          if (pick < 0.35) r.mood("wave", 1500); else if (pick < 0.65) r.jump(); else r.mood(Math.random() < 0.5 ? "happy" : "proud", 1500);
+        }
+        opening.t = setTimeout(tick, 2400 + Math.random() * 2600);
+      };
+      opening.t = setTimeout(tick, 4500);
+    }
+    $(".op-start", el).onclick = startLesson;
+    requestAnimationFrame(() => el.classList.add("on"));
+  }
+  function startLesson() {
+    if (!opening || opening.leaving) return;
+    const o = opening; o.leaving = true; clearTimeout(o.t);
+    o.el.classList.add("go");
+    if (window.Cast) {
+      Cast.sfx.cheer();
+      o.rigs.forEach((r, i) => setTimeout(() => { if (r.walkingNow) return; r.has("victory") ? r.victory() : r.jump(); }, i * 80));
+      if (o.stage) [20, 50, 80].forEach((x, i) => setTimeout(() => o.stage.sparkle(x, 22, 18), i * 160));
+    }
+    if (!session.running) $("#sessionToggle").click();   // the 75-minute clock starts with the lesson
+    setTimeout(() => {
+      o.el.classList.add("out");
+      const [id, i] = parse();
+      if (id === PAGES[0].id && !i && location.hash) render(); else setHash(PAGES[0].id, 0);
+      setTimeout(() => { o.el.remove(); if (opening === o) opening = null; }, 650);
+    }, 1100);
+  }
+  // keys go to the opening screen while it is up
+  document.addEventListener("keydown", (e) => {
+    if (!opening) return;
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); startLesson(); }
+    else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
 
   /* ---------------- main render ---------------- */
   function render() {
@@ -773,5 +871,9 @@
   renderScores(); tick();
   if (document.fonts) document.fonts.ready.then(() => fitAll($("#view")));
   // curl.js loads after this file; render once it is defined.
-  window.addEventListener("DOMContentLoaded", render);
+  window.addEventListener("DOMContentLoaded", () => {
+    const fresh = !location.hash || location.hash === "#start";
+    render();
+    if (fresh) showOpening();
+  });
 })();
