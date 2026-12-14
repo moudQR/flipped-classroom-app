@@ -448,17 +448,22 @@
       const intro = `${a.note ? `<div class="note-draft">✎ ${a.note}</div>` : ""}<p class="act-intro">${a.intro}</p>`;
 
       if (a.kind === "vote") {
-        const votes = a.options.map(() => 0);
+        const votes = a.options.map(() => 0), phone = a.options.map(() => 0);   // hand votes + phone votes
         const col = h(`<div class="col fit">${intro}<div class="three"></div></div>`);
+        const upd = () => {
+          const tot = votes.map((x, j) => x + phone[j]), mx = Math.max(...tot);
+          $$(".opt", col).forEach((c, j) => { $(".votes", c).textContent = tot[j] ? `${tot[j]} ★${phone[j] ? ` (📱${phone[j]})` : ""}` : ""; c.classList.toggle("voted", mx > 0 && tot[j] === mx); });
+        };
         a.options.forEach((o, i) => {
           const el = h(`<div class="card opt"><span class="votes"></span><div class="card-k">${o.label}</div><div class="mail">${o.html}</div>
             <div class="vote-btns noprint"><button class="btn sm">+ vote</button><button class="btn sm">−</button></div></div>`);
           const [plus, minus] = $$("button", el);
-          const upd = () => { $(".votes", el).textContent = votes[i] ? `${votes[i]} ★` : ""; const mx = Math.max(...votes); $$(".opt", col).forEach((c, j) => c.classList.toggle("voted", mx > 0 && votes[j] === mx)); };
           plus.onclick = () => { votes[i]++; beep(700, 0.05); upd(); };
           minus.onclick = () => { votes[i] = Math.max(0, votes[i] - 1); upd(); };
           $(".three", col).appendChild(el);
         });
+        if (window.Live) Live.ask({ kind: "vote", qid: `vote-${p.id}`, title: a.name, q: "Which one would you send?", options: a.options.map((o) => o.label) },
+          (ans) => { const before = phone.join(); phone.fill(0); Object.values(ans).forEach((x) => phone[x.c]++); if (phone.join() !== before) { upd(); if (col.isConnected) beep(700, 0.04); } });
         body.appendChild(col);
         body.appendChild(actions([awardBox(() => 2, "+2 best explanation"), revealBtn("Reveal answer", a.answer)]));
       }
@@ -526,6 +531,7 @@
   function quizSlide(p) {
     const Q = p.questions, n = Q.length, LET = "ABCD";
     let idx = 0, root = null, cur = null, out = new Set(), done = false, timer = null, t0 = 0;
+    let phone = {};   // answers from phones for this question: pid -> {c, t, team}
     const keys = (e) => {
       if (!root || !root.isConnected) return document.removeEventListener("keydown", keys);
       if (e.target.closest?.("input, textarea, [contenteditable=true]")) return;
@@ -539,7 +545,7 @@
         if (!root || !root.isConnected) return clearInterval(timer);
         const left = Math.max(0, p.seconds - (Date.now() - t0) / 1000);
         const b = $(".qz-bar i", root); if (b) b.style.width = `${(left / p.seconds) * 100}%`;
-        if (left <= 0) { clearInterval(timer); if (!done) { beep(300, 0.2, 2); $(".qz-bar", root).classList.add("over"); } }
+        if (left <= 0) { clearInterval(timer); if (!done) { beep(300, 0.2, 2); $(".qz-bar", root).classList.add("over"); window.Live && Live.update({ open: false }); } }
       }, 100);
     }
     function teamsRow() {
@@ -570,6 +576,27 @@
       const q = Q[idx];
       $$(".qz-opt", root)[q.answer].classList.add("right");
       $(".qz-status", root).innerHTML = `${msg} <span class="qz-why">${q.why}</span>`;
+      if (window.Live) { Live.update({ open: false, reveal: q.answer, why: q.why }); phoneRow(); }
+    }
+    /* phones: how many answered (per team) while the question is open; after the reveal, the counts per option
+       and a button that gives +1 to every team whose phones mostly got it right */
+    function phoneRow() {
+      const el = root && $(".qz-phones", root); if (!el) return;
+      const list = Object.values(phone), q = Q[idx], nP = Object.keys(Live.players).length;
+      if (!nP && !list.length) { el.innerHTML = ""; return; }
+      const per = teams.map((t, i) => { const a = list.filter((x) => x.team === i); return { n: a.length, ok: a.filter((x) => x.c === q.answer).length }; });
+      el.innerHTML = `<span class="qp-n">📱 <b>${list.length}</b>/${nP} answered</span>` + per.map((x, i) =>
+        `<span class="qp-t" style="--c:${Live.teamColor(i)}">${teams[i].name} ${done && x.n ? `<b>${x.ok}/${x.n}</b> ✓` : `<b>${x.n}</b>`}</span>`).join("");
+      $$(".qz-opt", root).forEach((b, j) => {
+        let c = $(".qz-pc", b); if (!c) { c = h(`<i class="qz-pc"></i>`); b.appendChild(c); }
+        const k = list.filter((x) => x.c === j).length; c.textContent = done && k ? `📱 ${k}` : "";
+      });
+      const win = per.map((x, i) => (x.n && x.ok * 2 > x.n ? i : -1)).filter((i) => i >= 0);
+      if (done && win.length && !$(".qp-award", el)) {
+        const b = h(`<button class="btn go sm qp-award">+1 phone winners: ${win.map((i) => teams[i].name).join(", ")}</button>`);
+        b.onclick = () => { win.forEach((i) => addPoints(i, 1)); b.remove(); };
+        el.appendChild(b);
+      }
     }
     function show(i) {
       idx = i; cur = null; out = new Set(); done = false;
@@ -580,6 +607,9 @@
       $(".qz-status", root).innerHTML = "First team to shout <b>BUZZ!</b> answers. Click that team (or press 1–4).";
       $(".qz-bar", root).classList.remove("over");
       teamsRow(); bar(); fit($(".qz-text", root)); renderStepper();
+      phone = {}; $(".qz-phones", root).innerHTML = "";
+      if (window.Live) Live.ask({ kind: "quiz", qid: `quiz-${i}`, n: `Question ${i + 1} / ${n}`, title: p.title, q: q.q, options: q.options },
+        (ans) => { if (idx !== i) return; phone = ans; phoneRow(); });
     }
     return {
       name: "Quiz", sub: () => [idx, n],
@@ -589,7 +619,7 @@
         const reveal = h(`<button class="btn primary">👁 Reveal</button>`);
         reveal.onclick = () => { if (!done) finish("Answer:"); };
         $(".tools", root).appendChild(reveal);
-        root.appendChild(h(`<div class="qz-card"><div class="qz-q"></div><div class="qz-bar"><i></i></div><div class="qz-opts"></div></div>`));
+        root.appendChild(h(`<div class="qz-card"><div class="qz-q"></div><div class="qz-bar"><i></i></div><div class="qz-opts"></div><div class="qz-phones"></div></div>`));
         root.appendChild(h(`<div class="qz-foot"><div class="qz-teams"></div><div class="qz-status"></div></div>`));
         document.addEventListener("keydown", keys);
         show(fromEnd ? n - 1 : 0);
@@ -805,6 +835,7 @@
         </div>
         <button class="op-start" title="Start the lesson (Space / →)"><span class="arr">▶</span> START THE LESSON</button>
         <div class="op-hint">Space · → · Enter to start &nbsp;·&nbsp; sit with your team &nbsp;·&nbsp; psst: click a character</div>
+        <button class="op-join live-btn" title="Show the QR code so students can join on their phone (Q)">📱 JOIN ON YOUR PHONE <span class="lc"></span></button>
         <button class="voice-toggle op-voice" title="Voice commands on/off (V)">🎙<span class="vh"></span></button>
       </div>
       <div class="op-valance"></div>
@@ -838,6 +869,7 @@
       opening.t = setTimeout(tick, 4500);
     }
     $(".op-start", el).onclick = startLesson;
+    window.Live && Live.idle("The lesson starts soon: sit with your team!");
     $(".op-voice", el).onclick = toggleVoice; voiceUI();
     requestAnimationFrame(() => el.classList.add("on"));
   }
@@ -1024,6 +1056,7 @@
     document.body.className = `p${p.part}`;  // the page around the deck takes the same tint
     const v = $("#view"); v.innerHTML = "";
     v.className = "view"; void v.offsetWidth; v.classList.add("enter", dir < 0 ? "back" : "fwd");
+    window.Live && Live.idle(p.title || p.nav);
     cur.slides[cur.i].render(v, dir < 0);
     dir = 1;
     renderTimeline(); renderStepper();
@@ -1061,7 +1094,7 @@
     el.innerHTML = opt.bad ? `<div class="chart-box">${svg}</div>` : svg;
   }
 
-  window.App = { barChart, addPoints, render, beep, toast, fit, say: (t) => { const c = voiceCmd(t); if (c) voiceDo(c, t); return c; } };  // App.say("next") tests a voice command
+  window.App = { barChart, addPoints, render, beep, toast, fit, teams: () => teams, say: (t) => { const c = voiceCmd(t); if (c) voiceDo(c, t); return c; } };  // App.say("next") tests a voice command
   renderScores(); tick();
   if (document.fonts) document.fonts.ready.then(() => fitAll($("#view")));
   // curl.js loads after this file; render once it is defined.

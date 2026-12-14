@@ -40,6 +40,14 @@ Run: `python -m http.server 8000` in this folder → http://localhost:8000
   reacts with the `-voice.jpg` poses (listen, ok, forward, backward, watch, ta_da). Test without a mic: `App.say("next")` in the console.
   Also: big timer pop-up (⛶ / key T), email checker (`CHECKS`/`RX`; an activity opts in with `checker:` in
   content.js), buzzer quiz section (`type: "quiz"`, min 68–73, keys 1–4 teams / A–D answers).
+- Live audience (phones): `js/live.js` (presenter side), `join.html` + `js/join.js` + `css/join.css` (phone page),
+  `live/api.php` (PHP relay, state in `live/data/state.json`, polling, CORS open so the deck can run on localhost).
+  Site = `CONTENT.live.site` (https://flippedclass.sinners.be/, uploaded with FileZilla; needs PHP + a writable `live/`).
+  QR panel: "Join on your phone" on the opening, 📱 in the bottom bar, key Q, or `?qr` in the URL; "New session" clears players.
+  `render()` sends every slide as `Live.idle(title)`; the quiz (`Live.ask` kind quiz, qid `quiz-N`, first answer locks,
+  reveal goes to phones, "+1 phone winners" button = teams whose phones were mostly right) and the M1 vote (`vote-m1`,
+  phone votes add to the hand votes) ask their own. Emoji reactions float up (`.live-float`); 😀 button / key R switches them off (no floats, phones hide the emoji bar via `prompt.reactions`). Test against another
+  server with `?live=http://host:port/`.
 - `js/skits.js` – the animated opening scene of every section (`window.SKITS`), a list of actions; see file header.
 - `js/cast.js` – character engine: `Rig` (layered sprite rig + frame animations), `Stage` (backdrops, skit player,
   cheer/alarm reactions), WebAudio sfx. `SPRITES` table maps members to frame strips.

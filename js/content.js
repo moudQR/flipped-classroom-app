@@ -24,6 +24,10 @@ window.CONTENT = {
   /* Default student teams for the scoreboard (editable in the app too). */
   teams: ["Team A", "Team B", "Team C", "Team D"],
 
+  /* Live audience: the hosted site that serves join.html (the QR code) and live/api.php (answers, votes, emoji).
+     The deck always talks to this site, also when it runs on localhost. */
+  live: { site: "https://flippedclass.sinners.be/" },
+
   /* ------------------------------------------------------------------ */
   sections: [
 
