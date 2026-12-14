@@ -124,6 +124,9 @@
   }
   $$("[data-phase]").forEach((b) => (b.onclick = () => startPhase(b.dataset.phase, +b.dataset.min)));
   $("#phaseStop").onclick = () => { phase = null; tick(); };
+  // pause / resume (voice: "please pause the timer" / "please resume the timer", or the secret "The World")
+  function pausePhase() { if (!phase || phase.paused) return false; phase.paused = Math.max(0, phase.end - Date.now()); tick(); return true; }
+  function resumePhase() { if (!phase || phase.paused === undefined) return false; phase.end = Date.now() + phase.paused; delete phase.paused; tick(); return true; }
 
   /* big timer: the same phase timer as a full-screen pop-up, readable from the back of the room (button ⛶ or key T) */
   const big = $("#bigTimer");
@@ -142,17 +145,19 @@
     $("#sessionToggle").classList.toggle("on", session.running);
     $("#sessionClock").classList.toggle("over", s > 75 * 60);
     const tb = $(".timer"), bt = $("#bigTimer");
+    if (!phase || phase.paused === undefined) deck.classList.remove("world-still");   // time flows again
     if (phase) {
-      const left = Math.max(0, (phase.end - Date.now()) / 1000);
+      const left = Math.max(0, (phase.paused !== undefined ? phase.paused : phase.end - Date.now()) / 1000);
       $("#phaseClock").textContent = $(".bt-clock", bt).textContent = mmss(Math.ceil(left));
-      $("#phaseLabel").textContent = $(".bt-label", bt).textContent = phase.label.toUpperCase();
+      $("#phaseLabel").textContent = $(".bt-label", bt).textContent = phase.paused !== undefined ? "⏸ PAUSED" : phase.label.toUpperCase();
+      [tb, bt].forEach((x) => x.classList.toggle("paused", phase.paused !== undefined));
       $(".bt-bar i", bt).style.width = `${(left / phase.total) * 100}%`;
       [tb, bt].forEach((x) => { x.classList.remove("done"); x.classList.toggle("running", left > 30); x.classList.toggle("low", left <= 30 && left > 0); });
       if (left <= 0) { [tb, bt].forEach((x) => { x.classList.remove("low", "running"); x.classList.add("done"); }); beep(440, 0.25, 3); toast(`${phase.label} time is up!`); alarm("Time's up!"); phase = null; }
     } else {
       $("#phaseClock").textContent = "--:--"; $("#phaseLabel").textContent = "TIMER";
       if (!bt.classList.contains("done")) { $(".bt-clock", bt).textContent = "--:--"; $(".bt-label", bt).textContent = "PICK A TIMER"; $(".bt-bar i", bt).style.width = "0"; }
-      [tb, bt].forEach((x) => x.classList.remove("running", "low"));
+      [tb, bt].forEach((x) => x.classList.remove("running", "low", "paused"));
     }
   }
   setInterval(tick, 250);
@@ -175,7 +180,7 @@
   $(".x", modal).onclick = closeModal;
   modal.onclick = (e) => { if (e.target === modal) closeModal(); };
   function revealBtn(label, html, after) {
-    const b = h(`<button class="btn primary">👁 ${label}</button>`);
+    const b = h(`<button class="btn primary reveal-btn">👁 ${label}</button>`);
     b.onclick = () => { openModal(label, html); cheer(praise()); if (after) after(); };
     return b;
   }
@@ -759,6 +764,7 @@
         </div>
         <button class="op-start" title="Start the lesson (Space / →)"><span class="arr">▶</span> START THE LESSON</button>
         <div class="op-hint">Space · → · Enter to start &nbsp;·&nbsp; sit with your team &nbsp;·&nbsp; psst: click a character</div>
+        <button class="voice-toggle op-voice" title="Voice commands on/off (V)">🎙<span class="vh"></span></button>
       </div>
       <div class="op-valance"></div>
       <div class="op-curtain l"></div><div class="op-curtain r"></div>
@@ -791,6 +797,7 @@
       opening.t = setTimeout(tick, 4500);
     }
     $(".op-start", el).onclick = startLesson;
+    $(".op-voice", el).onclick = toggleVoice; voiceUI();
     requestAnimationFrame(() => el.classList.add("on"));
   }
   function startLesson() {
@@ -816,6 +823,152 @@
     if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); startLesson(); }
     else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
+
+  /* ---------------- voice commands (Chrome / Edge: Web Speech API) ----------------
+     Only short commands said on their own count ("next", "go back"), so "the next point is…" does nothing.
+     The browser sends the audio to its speech service (Google / Microsoft) to turn it into text. */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let voice = { on: false, rec: null, run: 0 };
+  const VOICE = [
+    // next / back need the polite sentence, so normal talking never flips a slide
+    [/^please go next( please)?$/, "next"],
+    [/^please go back( please)?$/, "back"],
+    // JoJo time stands: Mandom (Part 7) rewinds 6 seconds, King Crimson (Part 5) erases time and skips ahead
+    [/^(mandom|man ?dom|man ?doom|man ?dumb|man ?down|man ?done|mandam|mandem|mandum|mondom|mandome)!?$/, "mandom"],
+    [/^(king ?crimson|king ?crimsin|king ?krimson|king crimson ?(ability)?)$/, "crimson"],
+    [/^(start( the lesson)?|let'?s (go|start|begin)|begin)$/, "start"],
+    [/^(reveal|show|show me)( the| me the)? answers?$|^reveal$/, "reveal"],
+    [/^stop( the)? timer$/, "stop"],
+    [/^please pause the timer( please)?$/, "pause"],
+    [/^please (resume|continue|unpause) the timer( please)?$/, "resume"],
+    // secret: The World (Part 3) stops time = pause the timer; "time resumes" starts it again
+    [/^(the world|za warudo|za world|the world stop time|za warudo toki yo tomare|toki yo tomare|stop time|the world time stop)$/, "world"],
+    [/^(time resumes|and time resumes|time moves again|toki wa ugoki dasu|time flows again)$/, "flow"],
+    [/^(big|show( the)?) timer$/, "big"],
+    [/^(close|close it|close that)$/, "close"],
+    [/^(stop listening|voice off|microphone off)$/, "off"],
+  ];
+  const NUM = { two: 2, "2": 2, three: 3, "3": 3, five: 5, "5": 5, one: 1, "1": 1 };
+  function voiceCmd(raw) {
+    const t = raw.toLowerCase().replace(/[.,!?]/g, "").replace(/\s+/g, " ").trim();
+    if (!t || t.split(" ").length > 7) return null;
+    for (const [rx, c] of VOICE) if (rx.test(t)) return c;
+    // timers need the full sentence, so they never start by accident: "please start a five minute timer"
+    const m = t.match(/^please start (a |the )?(one|two|three|five|1|2|3|5)[ -]minutes? timer$/);
+    if (m) return "timer" + NUM[m[2]];
+    return null;
+  }
+  // a character on screen answers the command
+  function voiceReact(cmd) {
+    const pool = opening ? opening.rigs : (Cast.Stage.current && Cast.Stage.current.el.isConnected ? Object.values(Cast.Stage.current.cast) : []);
+    const vis = pool.filter((r) => r.el.isConnected && r.el.style.visibility !== "hidden" && !r.walkingNow);
+    if (!vis.length) return;
+    // time commands: Mohammed is the time guy when he is on screen (his pocket-watch frames)
+    const timeGuy = ["mandom", "crimson", "world", "flow"].includes(cmd) && vis.find((x) => x.m === 4 && x.has("time-back"));
+    if (timeGuy) {
+      timeGuy.playSprite(cmd === "mandom" || cmd === "flow" ? "time-back" : "time-skip", { fps: 3.5 });
+      const ln = { mandom: "Mandom. 6 seconds back.", crimson: "King Crimson!", world: "The World!", flow: "Time moves again." }[cmd];
+      if (!timeGuy.el.querySelector(".bubble.show")) timeGuy.say(ln, { type: false, hold: 1400 }).then(() => timeGuy.hush());
+      return;
+    }
+    const r = vis[Math.floor(Math.random() * vis.length)];
+    const [mood, line] = { next: ["forward", "Next!"], back: ["backward", "Back we go!"], reveal: ["ta_da", "Ta-da!"],
+      timer: ["watch", "Timer's on!"], stop: ["ok", "Timer stopped."], big: ["ta_da", "Big timer!"], on: ["listen", "I'm listening!"],
+      pause: ["ok", "Timer paused."], resume: ["watch", "Timer running!"], world: ["ta_da", "Time has stopped!"], flow: ["watch", "Time moves again."],
+      mandom: ["backward", "6 seconds back!"], crimson: ["forward", "Time skipped!"] }[cmd.replace(/\d/, "")] || ["ok", "On it!"];
+    r.mood(mood, 1600);
+    if (!r.el.querySelector(".bubble.show")) r.say(line, { type: false, hold: 900 }).then(() => r.hush());
+  }
+  function voiceDo(cmd, heard) {
+    const flash = (ok) => document.querySelectorAll(".voice-toggle .vh").forEach((e) => {
+      e.textContent = `“${heard}”${ok ? " ✓" : ""}`; e.classList.add("show"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("show"), 1800); });
+    flash(true);
+    if (cmd === "off") return toggleVoice();
+    if (opening) {
+      if (["next", "start", "crimson"].includes(cmd)) { if (cmd === "crimson") timeFx(cmd); voiceReact("next"); startLesson(); }
+      return;
+    }
+    const react = () => window.Cast && setTimeout(() => voiceReact(cmd), 450);   // after the new slide is drawn
+    if (cmd === "next" || cmd === "back") { closeModal(); go(cmd === "next" ? 1 : -1); return react(); }
+    if (cmd === "mandom" || cmd === "crimson") {
+      closeModal(); timeFx(cmd);
+      setTimeout(() => { go(cmd === "crimson" ? 1 : -1); window.Cast && setTimeout(() => voiceReact(cmd), 500); }, cmd === "crimson" ? 1450 : 520);
+      return;
+    }
+    if (cmd === "reveal") { const b = $("#view .reveal-btn"); if (b) { b.click(); react(); } return; }
+    if (cmd === "close") { closeBig(); return closeModal(); }
+    if (cmd === "stop") { $("#phaseStop").click(); return react(); }
+    if (cmd === "pause" || cmd === "resume") { if ((cmd === "pause" ? pausePhase : resumePhase)()) react(); return; }
+    if (cmd === "world") { if (!phase) return toast("⏸ No timer running to stop"); pausePhase(); timeFx("world"); return setTimeout(react, 1300); }
+    if (cmd === "flow") { if (resumePhase()) { timeFx("flow"); setTimeout(react, 700); } return; }
+    if (cmd === "big") { $("#phaseBig").click(); return; }
+    if (cmd.startsWith("timer")) {
+      const n = +cmd.slice(5), b = $(`.timer [data-min="${n}"]`);
+      if (b) b.click(); else { $("#phaseBig").click(); const bb = $(`#bigTimer [data-min="${n}"]`); if (bb) bb.click(); }
+      return react();
+    }
+  }
+  // Mandom: sepia VHS rewind, clock hand spinning back 6 s · King Crimson: crimson flash, time erased
+  function timeFx(kind) {
+    if (kind === "world" || kind === "flow") {
+      const fx = h(kind === "world"
+        ? `<div class="timefx world"><div class="tf-ring"></div><div class="tf-big">THE WORLD</div><div class="tf-sub">TIME HAS STOPPED ⏸</div></div>`
+        : `<div class="timefx flow"><div class="tf-sub">…and time moves again ▶</div></div>`);
+      deck.appendChild(fx);
+      if (kind === "world") { deck.classList.add("fx-world"); if (window.Cast) Cast.sfx.drop(); }
+      else deck.classList.remove("fx-world", "world-still");
+      setTimeout(() => { fx.classList.add("out"); if (kind === "world") { deck.classList.remove("fx-world"); deck.classList.add("world-still"); } }, kind === "world" ? 1700 : 900);
+      setTimeout(() => fx.remove(), kind === "world" ? 2200 : 1400);
+      return;
+    }
+    const fx = h(kind === "mandom"
+      ? `<div class="timefx mandom"><div class="tf-clock"><i></i></div><div class="tf-big">◀◀ MANDOM</div><div class="tf-sub">− 6 SECONDS</div></div>`
+      : `<div class="timefx crimson"><div class="kc-void"><b class="kc-stars s1"></b><b class="kc-stars s2"></b><b class="kc-stars s3"></b><b class="kc-swirl"></b></div>
+          <div class="kc-ghost"></div><div class="kc-label"><span class="tf-big">KING CRIMSON</span><span class="tf-sub">time erased · skipping to the result</span></div><div class="kc-cut"></div></div>`);
+    if (kind === "crimson") {   // the slide drifts away as a see-through ghost inside the void
+      const g = $("#view").cloneNode(true); g.removeAttribute("id"); g.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+      fx.querySelector(".kc-ghost").appendChild(g);
+    }
+    deck.appendChild(fx);
+    deck.classList.add("fx-" + kind);
+    if (window.Cast) Cast.sfx[kind === "mandom" ? "drop" : "poof"]();
+    const t = kind === "crimson" ? 1750 : 1050;
+    setTimeout(() => { deck.classList.remove("fx-" + kind); fx.classList.add("out"); }, t);
+    setTimeout(() => fx.remove(), t + 450);
+  }
+  function listen() {
+    const run = ++voice.run, rec = (voice.rec = new SR());
+    rec.lang = "en-US"; rec.continuous = true; rec.interimResults = false; rec.maxAlternatives = 3;
+    rec.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i]; if (!res.isFinal) continue;
+        for (let a = 0; a < res.length; a++) {
+          const cmd = voiceCmd(res[a].transcript);
+          if (cmd) { voiceDo(cmd, res[a].transcript.trim()); break; }
+        }
+      }
+    };
+    rec.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { voice.on = false; voiceUI(); toast("🎙 Microphone blocked: allow it in the address bar"); }
+      else if (e.error === "network") toast("🎙 Voice needs an internet connection");
+    };
+    rec.onend = () => { if (voice.on && run === voice.run) setTimeout(() => voice.on && run === voice.run && listen(), 250); };  // Chrome stops after silence: keep going
+    try { rec.start(); } catch (_) {}
+  }
+  function toggleVoice() {
+    if (!SR) return toast("🎙 Voice commands need Chrome or Edge");
+    voice.on = !voice.on;
+    if (voice.on) { listen(); toast("🎙 Listening: “please go next please”, “please go back please”, “reveal the answer”, “please start a five minute timer”"); window.Cast && voiceReact("on"); }
+    else { voice.run++; try { voice.rec && voice.rec.abort(); } catch (_) {} toast("🎙 Voice off"); }
+    voiceUI();
+  }
+  function voiceUI() {
+    document.querySelectorAll(".voice-toggle").forEach((b) => { b.classList.toggle("on", voice.on); b.classList.toggle("na", !SR); });
+  }
+  $("#voiceBtn").onclick = toggleVoice; voiceUI();
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "v" || e.key === "V") && !e.target.closest?.("input, textarea, select, [contenteditable=true]")) toggleVoice();
+  });
 
   /* ---------------- main render ---------------- */
   function render() {
@@ -867,7 +1020,7 @@
     el.innerHTML = opt.bad ? `<div class="chart-box">${svg}</div>` : svg;
   }
 
-  window.App = { barChart, addPoints, render, beep, toast, fit };
+  window.App = { barChart, addPoints, render, beep, toast, fit, say: (t) => { const c = voiceCmd(t); if (c) voiceDo(c, t); return c; } };  // App.say("next") tests a voice command
   renderScores(); tick();
   if (document.fonts) document.fonts.ready.then(() => fitAll($("#view")));
   // curl.js loads after this file; render once it is defined.

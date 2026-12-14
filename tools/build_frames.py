@@ -176,6 +176,8 @@ GRIDS = {  # picture -> rows, and which cells make which strip
     "talk": (2, {"talk": range(0, 6)}),
     "wait": (3, {"wait-look": range(0, 3), "wait-phone": range(3, 6), "wait-stretch": range(6, 9)}),
     "react": (2, {"react": range(0, 6)}),  # facepalm, shrug, point, proud nod, laugh, sad
+    "voice": (2, {"voice": range(0, 6)}),  # listen, OK, point forward, thumb back, watch, reveal
+    "time": (2, {"time-back": range(0, 3), "time-skip": range(3, 6)}),  # M4 only: pocket-watch rewind / time-skip poses
     "special": (3, {"special-idle": range(0, 3), "special-victory": range(3, 6), "special-pose": range(6, 9)}),
 }
 
@@ -222,7 +224,7 @@ def member_grids(m, files):
     if "emotes" in pics:
         stand["emotes"] = float(hts("emotes", range(6))[1])  # 2nd lowest: thumbs/thinking/clap stand straight
     # pictures of standing figures: their standing height (frames where the arms stay below the head)
-    for kind, ks in (("talk", range(6)), ("wait", range(6)), ("react", (0, 1, 3))):
+    for kind, ks in (("talk", range(6)), ("wait", range(6)), ("react", (0, 1, 3)), ("voice", range(6)), ("time", range(6))):
         if kind in pics:
             stand[kind] = float(np.median(hts(kind, ks)))
     if "special" in pics:

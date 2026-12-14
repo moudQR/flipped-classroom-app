@@ -5,7 +5,7 @@
    Simple HTML is allowed inside strings (<b>, <i>, <br>).
    ===================================================================== */
 
-const PH = (m) => `<span class="ph">[PLACEHOLDER – ${["","Noaman","Axl","Azaam","Mohammed","Mika","Vitor"][m]} research: replace this text in js/content.js]</span>`;
+const PH = (m) => `<span class="ph">[PLACEHOLDER – ${["","Noman","Axl","Azaam","Mohammed","Mika","Vitor"][m]} research: replace this text in js/content.js]</span>`;
 
 window.CONTENT = {
   title: "Say It Clearly",
@@ -13,7 +13,7 @@ window.CONTENT = {
 
   /* Team. Rename "name" to your real names. */
   members: {
-    1: { name: "Noaman", img: "member1", faces: 3 },
+    1: { name: "Noman", img: "member1", faces: 3 },
     2: { name: "Axl", img: "member2", faces: 3 },
     3: { name: "Azaam", img: "member3", faces: 2 },
     4: { name: "Mohammed", img: "member4", faces: 3 },
@@ -38,7 +38,7 @@ window.CONTENT = {
         <div class="two">
           <div class="card part1"><h3>Part 1 · At work</h3>
             <p>You're working in an IT company. Your team is developing a new feature for a client, but a technical problem is delaying delivery. <b>You</b> have to communicate it.</p>
-            <p class="muted">Noaman, Axl & Azaam · minutes 3–38</p></div>
+            <p class="muted">Noman, Axl & Azaam · minutes 3–38</p></div>
           <div class="card part2"><h3>Part 2 · Your thesis</h3>
             <p>You're starting your bachelor's thesis: <i>The impact of AI coding assistants on debugging performance among bachelor-level IT students.</i></p>
             <p class="muted">Mohammed, Mika & Vitor · minutes 38–73</p></div>
@@ -88,7 +88,7 @@ window.CONTENT = {
       name: "Would you send this?", minutes: 5,
       intro: "Three emails to a manager about the same technical problem. Vote for the best one, then say what you would change in it.",
       kind: "vote",
-      note: "Draft material – Noaman, check and adjust.",
+      note: "Draft material – Noman, check and adjust.",
       options: [
         { label: "Email A", html: `<p><b>Subject:</b> problem</p><p>hey,</p><p>so the thing is not working again and i dont know why. the server keeps crashing and its really annoying. we probably wont make it lol. let me know</p>` },
         { label: "Email B", html: `<p><b>Subject:</b> Login feature – test server issue, delivery at risk</p><p>Dear Mark,</p><p>I'm writing to let you know that the test server for the login feature has crashed three times today. Because of this, we cannot finish testing on schedule, and Friday's delivery is at risk.</p><p>The backend team is looking into the cause. I will update you tomorrow at 10:00.</p><p>Could you let me know whether I should inform the client today?</p><p>Kind regards,<br>Sam</p>` },
@@ -106,7 +106,7 @@ window.CONTENT = {
     title: "Writing Messages People Can Actually Understand",
     sub: "Communicating project updates",
     core: "How do I explain a technical problem so that the reader understands it the first time and knows what to do?",
-    intro: `Noaman showed how to start an email the right way. But a good subject line and greeting don't help if the message itself is a wall of text. In IT this happens quickly: we know all the details, so we write all the details. The reader only wants to know <b>what is going on, what it means for them, and what they need to do.</b><br><br>
+    intro: `Noman showed how to start an email the right way. But a good subject line and greeting don't help if the message itself is a wall of text. In IT this happens quickly: we know all the details, so we write all the details. The reader only wants to know <b>what is going on, what it means for them, and what they need to do.</b><br><br>
       In our scenario, a bug is delaying the new login feature. Before anyone tells the client, our project manager <b>Sarah</b> needs an update. She is not a developer, so "the API returns a 401" means nothing to her.`,
     future: "Weekly status updates, sprint reviews, Slack/Teams messages, and the report you write after your internship.",
     concepts: [
@@ -174,7 +174,7 @@ window.CONTENT = {
     title: "Handling Difficult Workplace Conversations",
     sub: "Managing clients and professional relationships",
     core: "How do I say something hard at work without losing the trust of the person I'm writing to?",
-    intro: `Noaman showed how to start an email the right way, Axl showed how to make it clear and short. But what if the news inside the email is bad? The deadline is missed, the client is angry, or your colleague is not answering for three days. Most people don't mess up here because they can't write. They mess up because they <b>panic, wait too long, or get defensive</b> and blame someone.<br><br>
+    intro: `Noman showed how to start an email the right way, Axl showed how to make it clear and short. But what if the news inside the email is bad? The deadline is missed, the client is angry, or your colleague is not answering for three days. Most people don't mess up here because they can't write. They mess up because they <b>panic, wait too long, or get defensive</b> and blame someone.<br><br>
       Most of us go on internship next semester, and as an intern you will 100% have to write one of these emails. Probably in your first month. In our scenario the team is building a new feature for a client, but a technical problem is delaying the delivery. Now somebody has to tell the client. <b>That somebody is you.</b>`,
     future: "Your internship: telling your supervisor you're behind, chasing a colleague for input, answering a client complaint.",
     concepts: [

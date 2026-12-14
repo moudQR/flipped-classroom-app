@@ -32,7 +32,7 @@ window.SKITS = {
     script: [
       [{ enter: 1, to: 10 }, { enter: 2, to: 26, after: 250 }, { enter: 3, to: 42, after: 500 },
        { enter: 4, from: "right", to: 58, after: 150 }, { enter: 5, from: "right", to: 74, after: 400 }, { enter: 6, from: "right", to: 90, after: 650 }],
-      { say: 1, text: "Welcome! Today: two situations you WILL face.", role: "Noaman" },
+      { say: 1, text: "Welcome! Today: two situations you WILL face.", role: "Noman" },
       [{ jump: 1 }, { jump: 2, after: 120 }, { jump: 3, after: 240 }],
       { stamp: "PART 1 · AT WORK", color: "coral" },
       [{ jump: 4 }, { jump: 5, after: 120 }, { jump: 6, after: 240 }],
@@ -46,7 +46,7 @@ window.SKITS = {
     backdrop: "office",
     script: [
       { enter: 1, to: 28 },
-      { say: 1, text: "The test server crashed three times today…", role: "Noaman" },
+      { say: 1, text: "The test server crashed three times today…", role: "Noman" },
       { knockdown: 1 },
       { enter: 4, from: "right", to: 76 },
       { say: 4, text: "What's going on with the login feature?", role: "as your manager" },

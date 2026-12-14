@@ -28,20 +28,29 @@
                 "wait-look": [k("wait-look"), [1, 0, 0, 1, 2, 2, 1]], "wait-phone": [k("wait-phone"), [0, 1, 1, 1, 1, 2]],
                 "wait-stretch": [k("wait-stretch"), [0, 1, 1, 1, 2]],
                 facepalm: [k("react"), [0]], shrug: [k("react"), [1]], point: [k("react"), [2]],
-                proud: [k("react"), [3]], laugh: [k("react"), [4]], sad: [k("react"), [5]] },
+                proud: [k("react"), [3]], laugh: [k("react"), [4]], sad: [k("react"), [5]],
+                // voice-command answers
+                listen: [k("voice"), [0]], ok: [k("voice"), [1]], forward: [k("voice"), [2]], backward: [k("voice"), [3]],
+                watch: [k("voice"), [4]], ta_da: [k("voice"), [5]],
+                // Mohammed only (member4-time.jpg): pocket-watch rewind (Mandom) and time-skip poses (King Crimson / The World)
+                "time-back": [k("time-back"), [0, 0, 1, 1, 1, 2, 2]], "time-skip": [k("time-skip"), [0, 0, 1, 1, 2, 2, 2]] },
       special: { idle: [k("special-idle"), [0, 1, 2, 1]], walk: [k("special-idle"), [0, 1, 2, 1]],
                  victory: [k("special-victory"), [0, 1, 2, 1, 2]], pose: k("special-pose") },
     };
   };
   const SPRITES = {};
-  [1, 2, 3, 4, 5, 6].forEach((m) => { if (FD[`member${m}`] && FD[`member${m}`].idle) SPRITES[m] = memberSet(m); });
+  const dropMissing = (set) => { Object.values(set).forEach((g) => Object.keys(g).forEach((a) => {
+    const v = g[a], name = Array.isArray(v) ? v[0] : v, [sheet, strip] = name.split("/");
+    if (!FD[sheet] || !FD[sheet][strip]) delete g[a]; })); return set; };
+  [1, 2, 3, 4, 5, 6].forEach((m) => { if (FD[`member${m}`] && FD[`member${m}`].idle) SPRITES[m] = dropMissing(memberSet(m)); });
   // member 4 is also the gym coach in member 6's curl lab (dumbbell sheet)
   SPRITES[4] = { ...(SPRITES[4] || {}), gym: { idle: "dumbbell/c1-idle", curl: ["dumbbell/c2-walk", [3, 2]],
     victory: "dumbbell/c1-victory", jump: "dumbbell/c1-jump" } };
   // moods show an emote pose on members drawn with frames
   // (a list = first one the member has; member 2 has no reactions sheet yet)
   const MOOD_POSE = { happy: ["thumbs"], laugh: ["laugh", "clap"], focus: ["think"], wow: ["hit"], wave: ["wave"],
-    facepalm: ["facepalm", "hit"], shrug: ["shrug", "think"], point: ["point", "wave"], proud: ["proud", "thumbs"], sad: ["sad", "hit"] };
+    facepalm: ["facepalm", "hit"], listen: ["listen", "think"], ok: ["ok", "thumbs"], forward: ["forward", "point", "wave"],
+    backward: ["backward", "shrug", "think"], watch: ["watch", "think"], ta_da: ["ta_da", "hit"], shrug: ["shrug", "think"], point: ["point", "wave"], proud: ["proud", "thumbs"], sad: ["sad", "hit"] };
   const WAITS = ["wait-look", "wait-phone", "wait-stretch"];
 
   // Which expression file means what, per member (see assets/rigs/memberN/faceX.png)
