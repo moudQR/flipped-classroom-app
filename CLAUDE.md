@@ -22,6 +22,11 @@ Run: `python -m http.server 8000` in this folder → http://localhost:8000
 ## Files
 - `index.html` – deck shell: top bar (session clock, 3/5/2 phase timer, team scores), `#view`, bottom timeline + Next.
 - `js/content.js` – ALL lesson text (`window.CONTENT`): members, teams, sections, summary rows, references.
+  Every concept has `frames` (3 key points, one per Next press) and `vis: {type, …}`, an animated visual from
+  `js/visuals.js` + `css/visuals.css` (types: redline, chat, meter, bars, flow (shuffle), check, email, timeline, funnel,
+  sort, panels, chain; helpers `at`, `v`, `stickers` – see the file header). Each member's 5 concepts use 5 different
+  types, so keep it varied. A raw `visual` (HTML) overrides it (M1 Subject Line = inbox). The full `text` stays hidden
+  behind "Full explanation" (button or key E), closed by default.
 - `js/app.js` – deck scaling, slides per section (`slidesFor`), navigation (`#page/slideIndex`), timers,
   scoreboard (localStorage `sic.*`), reveal modal, `fit()`, bar chart, fast-forward transition between sections.
   Opening screen (`showOpening`/`startLesson`): fixed full-window layer (curtains/valance at the window edges, `.op-box`

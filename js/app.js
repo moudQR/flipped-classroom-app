@@ -360,20 +360,55 @@
     } };
   }
 
-  /* 2 · the 5 concepts, one per Next press */
+  /* default key-frame visual: idea board (frame 1) → WEAK stamped ✗ (frame 2) → BETTER stamped ✓ (frame 3).
+     `idea` in content.js is either { stat, label, src } or { chips: [...], flow: true|false, label } */
+  function kfVisual(c) {
+    const x = c.idea || {};
+    const idea = x.stat
+      ? `<div class="kv-stat"><b>${x.stat}</b><span>${x.label || ""}${x.src ? `<small>${x.src}</small>` : ""}</span></div>`
+      : `<div class="kv-chips${x.flow ? " flow" : ""}">${x.label ? `<label>${x.label}</label>` : ""}${(x.chips || []).map((t, k) => `<i style="--k:${k}">${t}</i>`).join(x.flow ? "<em>→</em>" : "")}</div>`;
+    return `<div class="kv"><div class="kv-idea">${idea}</div>
+      <div class="kv-pair">
+        <div class="kv-msg weak fit"><span class="kv-tag">✗ WEAK</span><div class="kv-txt">${c.weak}</div><i class="kv-stamp">✗</i></div>
+        <div class="kv-msg better fit"><span class="kv-tag">✓ BETTER</span><div class="kv-txt">${c.better}</div><i class="kv-stamp">✓</i></div>
+      </div></div>`;
+  }
+
+  /* 2 · the 5 concepts, one per Next press (concepts with `frames`: one key frame per Next press) */
   function conceptSlide(p) {
-    let idx = 0, rig = null, root = null;
+    let idx = 0, fi = 0, rig = null, root = null;
     const n = p.concepts.length;
-    const show = (i) => {
+    const nf = (i) => (p.concepts[i].frames || []).length;
+    /* key frames: reveal frame f (0-based); the visual gets classes s1..s(f+1) for its CSS animations */
+    const frame = (f) => {
+      fi = f;
+      const kf = $(".kf", root); if (!kf) return;
+      const before = window.KV && KV.pre(kf);
+      for (let k = 1; k <= 6; k++) kf.classList.toggle("s" + k, k <= f + 1);
+      $$(".kf-step", kf).forEach((el, j) => { el.classList.toggle("on", j === f); el.classList.toggle("done", j < f); });
+      if (window.KV) KV.post(kf, f, before);
+    };
+    const show = (i, f = 0) => {
       idx = i;
       const c = p.concepts[i];
       $$(".tabs button", root).forEach((b, j) => { b.classList.toggle("on", i === j); if (j <= i) b.classList.add("seen"); });
       const card = $(".concept-card", root);
-      card.innerHTML = `<div class="fit"><h3><span class="num">${c.n || i + 1}</span>${c.term}</h3><div class="ctext">${c.text}</div>
-        <div class="compare"><div class="weak"><span>✗ WEAK</span>${c.weak}</div><div class="better"><span>✓ BETTER</span>${c.better}</div></div>
-        <div class="keys">${c.keys.split(",").map((k) => `<i>${k.trim()}</i>`).join("")}</div></div>`;
+      const compare = `<div class="compare"><div class="weak"><span>✗ WEAK</span>${c.weak}</div><div class="better"><span>✓ BETTER</span>${c.better}</div></div>`;
+      const keys = `<div class="keys">${c.keys.split(",").map((k) => `<i>${k.trim()}</i>`).join("")}</div>`;
+      const title = `<h3><span class="num">${c.n || i + 1}</span>${c.term}</h3>`;
+      card.classList.toggle("has-kf", !!c.frames);
+      card.classList.remove("open");
+      card.innerHTML = c.frames
+        ? `<div class="kf"><div class="kf-head">${title}<button class="kf-more" title="Show / hide the full explanation (E)"><span class="o">📖 Full explanation ▸</span><span class="c">✕ Hide explanation</span></button></div>
+            <div class="kf-vis">${c.visual || (c.vis && window.KV ? KV.build(c.vis) : kfVisual(c))}</div>
+            <ol class="kf-steps">${c.frames.map((x, j) => `<li class="kf-step"><b>${j + 1}</b><div><strong>${x.t}</strong><span>${x.s}</span></div></li>`).join("")}</ol></div>
+          <aside class="kf-side"><div class="fit"><div class="kf-label">THE FULL EXPLANATION</div><div class="ctext">${c.text}</div>${c.visual || c.vis ? compare : ""}${keys}</div></aside>`
+        : `<div class="fit">${title}<div class="ctext">${c.text}</div>${compare}${keys}</div>`;
       card.classList.remove("swap"); void card.offsetWidth; card.classList.add("swap");
-      fit($(".fit", card));
+      const more = $(".kf-more", card);
+      if (more) more.onclick = () => { card.classList.toggle("open"); requestAnimationFrame(() => $$(".fit", card).forEach(fit)); setTimeout(() => $$(".fit", card).forEach(fit), 500); };
+      $$(".fit", card).forEach(fit);
+      if (c.frames) frame(Math.min(f, c.frames.length - 1));
       if (rig) { rig.hop(); rig.say(c.term, { hold: 1600, type: false }).then(() => rig.hush()); }
       renderStepper();
     };
@@ -386,9 +421,14 @@
         p.concepts.forEach((c, i) => { const b = h(`<button><span class="num">${c.n || i + 1}</span>${c.term}</button>`); b.onclick = () => show(i); tabs.appendChild(b); });
         root.appendChild(tabs);
         root.appendChild(h(`<div class="card concept-card"></div>`));
-        show(fromEnd ? n - 1 : 0);
+        show(fromEnd ? n - 1 : 0, fromEnd ? nf(n - 1) - 1 : 0);
       },
-      step(d) { const j = idx + d; if (j < 0 || j >= n) return false; show(j); return true; },
+      step(d) {
+        const f = fi + d;
+        if (nf(idx) && f >= 0 && f < nf(idx)) { frame(f); return true; }
+        const j = idx + d; if (j < 0 || j >= n) return false;
+        show(j, d < 0 ? nf(j) - 1 : 0); return true;
+      },
     };
   }
 
@@ -667,6 +707,7 @@
     if (e.target.closest?.("input, textarea, select, [contenteditable=true]")) return;
     if (e.key === "Escape") { closeBig(); return closeModal(); }
     if (e.key === "t" || e.key === "T") return $("#phaseBig").click();
+    if ((e.key === "e" || e.key === "E") && $(".kf-more")) return $(".kf-more").click();
     if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); closeModal(); go(1); }
     if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); closeModal(); go(-1); }
   });
