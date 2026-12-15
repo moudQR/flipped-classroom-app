@@ -1176,3 +1176,13 @@ mark.m-fi { background: #fde59b; } mark.m-ja { background: #dccff5; } mark.m-pa 
 .gp-mail { flex: 1 1 auto; min-height: 60px; overflow: auto; font-size: 15px; line-height: 1.35; background: #fff; border-radius: 10px; padding: 8px 10px; }
 .gp-col .ck-list { margin: 0; padding: 0; } .gp-best .gp-col .ck-list li { font-size: 14px; line-height: 1.25; padding: 3px 8px; margin: 2px 0; }
 .gp-by { font-size: 12px; opacity: .6; }
+
+/* team reflections */
+.rf-grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; min-height: 0; }
+.rf { display: flex; flex-direction: column; gap: 10px; font-size: 17px; line-height: 1.4; overflow: hidden; }
+.rf-who { display: flex; align-items: center; gap: 12px; }
+.rf-who img { width: 64px; height: 64px; object-fit: contain; }
+.rf-who b { display: block; font-size: 22px; }
+.rf-who span { font-size: 14px; opacity: .7; }
+.rf p { margin: 0; }
+.rf p b { display: block; color: var(--teal, #1F7A6C); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }

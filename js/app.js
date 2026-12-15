@@ -806,6 +806,13 @@
       w.appendChild(head("HANDOUT · SUMMARY NOTES", s.part, [printBtn()]));
       w.appendChild(h(`<div class="card fit tblwrap">${table(s)}</div>`));
     } }));
+    const refl = (r) => `<div class="card rf"><div class="rf-who"><img src="${img(r.member)}" alt=""><div><b>${C.members[r.member].name}</b><span>${((C.sections.find((s) => s.member === r.member) || {}).title || "").replace(/<[^>]+>/g, "")}</span></div></div>
+      <p><b>What I learned</b>${r.learned}</p><p><b>What went well</b>${r.well}</p><p><b>What could be better</b>${r.better}</p></div>`;
+    [[1, 2, 3], [4, 5, 6]].forEach((grp, i) => slides.push({ name: `Reflections ${i + 1}`, render(v) {
+      const w = h(`<div class="s-full"></div>`); v.appendChild(w);
+      w.appendChild(head("OUR REFLECTIONS", i ? "Part 2 · Mohammed, Mika, Vitor" : "Part 1 · Noman, Axl, Azaam"));
+      w.appendChild(h(`<div class="rf-grid">${(C.reflections || []).filter((r) => grp.includes(r.member)).map(refl).join("")}</div>`));
+    } }));
     slides.push({ name: "References", render(v) {
       const w = h(`<div class="s-full"></div>`); v.appendChild(w);
       w.appendChild(head("HANDOUT · SUMMARY NOTES", "References", [printBtn()]));
@@ -813,6 +820,7 @@
     } });
     function printHandout() {
       $("#print").innerHTML = `<h1>${C.title} – summary notes</h1>` + C.summary.map((s) => `<h2>${s.part}</h2>${table(s)}`).join("") +
+        `<h2>Our reflections</h2>` + (C.reflections || []).map((r) => `<h3>${C.members[r.member].name}</h3><p><b>What I learned:</b> ${r.learned}</p><p><b>What went well:</b> ${r.well}</p><p><b>What could be better:</b> ${r.better}</p>`).join("") +
         `<h2>References</h2><ul>${C.references.map((r) => `<li>${r}</li>`).join("")}</ul>`;
       window.print();
     }

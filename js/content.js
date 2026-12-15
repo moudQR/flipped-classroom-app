@@ -669,6 +669,28 @@ window.CONTENT = {
     ]},
   ],
 
+  /* ===================== TEAM REFLECTIONS (shown before the references) ===================== */
+  reflections: [
+    { member: 1, learned: "I have always been a bit confused about how to write the proper salutation, even though we learned it a few times, but this made it clear. I got a better understanding of professional language, and of why communicating in simple language is more important than trying to sound intelligent.",
+      well: "We started early and had a clear division of who wants to talk about what. There were no real problems.",
+      better: "We could have spent a bit more time on the material itself rather than on making it look pretty. A little more communication (from my side too) could have made things a lot smoother." },
+    { member: 2, learned: "That I write way too much. I always want to explain every technical detail, but most people just want to know what's going on and what they need to do. Also, explaining jargon doesn't really help. It's better to just not use it when the other person isn't technical.",
+      well: "Finding sources was easier than I expected. There's actual research on this, like a study where a shorter email got almost twice as many replies, which I thought was pretty cool. Making the bad email for the activity was also fun and helped me understand my own part better.",
+      better: "Actually doing it myself. It's easy to explain, but I still write long messages. I also want to check my sources better next time, because some of them I only read in summaries at first." },
+    { member: 3, learned: "Not to write too much to the point. I should write with sympathy, because empathy does not work for me.",
+      well: "Documentation and gathering resources. There are a ton of resources available out there. This part felt like a breeze.",
+      better: "Practise more. I was unable to practise this part because of all the other projects. Make my own logo and add it to the emails I send out, even during my internship." },
+    { member: 4, learned: "I learned how to build a good plan for my writing, and which elements it should have so I do not forget any of them.",
+      well: "We started quite early and decided quite clearly what we needed to do. We also had a clear division within the team, without any conflict between us.",
+      better: "There could probably have been a bit more reflection, and for the app, we could have planned better with the team." },
+    { member: 5, learned: "Bad paraphrasing (patchwriting) still counts as plagiarism. Important for my thesis.",
+      well: "Turning the research into the app and a story with scenes. Finding good, reliable sources.",
+      better: "Start earlier and plan the timings from the start. Communicate more with the team. Spread the work better, because a lot of it ended up on a few people." },
+    { member: 6, learned: "I learned how to finish a bachelor's thesis, from checking your work to presenting it. I also learned how to find good sources and use them correctly.",
+      well: "I knew what I had to do for my part. The division in the group was clear, so we had no problems with each other.",
+      better: "We started quite late, so we had less time to prepare. If we had started earlier, we could have checked each other's parts and practised the presentation more." },
+  ],
+
   references: [
     "American Psychological Association. (n.d.-a). <i>Basic principles of citation</i>. APA Style. https://apastyle.apa.org/style-grammar-guidelines/citations/basic-principles",
     "American Psychological Association. (n.d.-b). <i>Paraphrasing</i>. APA Style. https://apastyle.apa.org/style-grammar-guidelines/citations/paraphrasing",
