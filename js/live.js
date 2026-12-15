@@ -18,7 +18,7 @@
   let watch = null;              // { qid, fn(answers, players) }
   let players = {}, online = false, since = null, pubT = null, panel = null, lastCheer = 0;
   // emoji reactions on/off (😀 button, key R): off = nothing floats on the beamer and the phones hide their emoji bar
-  let reactOn = localStorage.getItem("sic.liveReacts") !== "0";
+  let reactOn = localStorage.getItem("sic.liveReacts") === "1";   // off unless switched on in the QR panel
 
   async function api(a, body, q = "") {
     const r = await fetch(`${API}?a=${a}${q}`, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
@@ -162,7 +162,7 @@
     else if (e.key === "Escape" && panel) { closePanel(); e.stopImmediatePropagation(); }
   }, true);
   document.addEventListener("click", (e) => {
-    if (e.target.closest(".react-btn")) toggleReactions();
+    if (e.target.closest(".lp-react")) toggleReactions();
     else if (e.target.closest(".live-btn")) Live.toggle();
   });
   reactUI();

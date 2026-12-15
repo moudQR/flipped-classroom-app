@@ -72,6 +72,7 @@
     view = key;
     if (p.kind === "quiz") return quizView(p);
     if (p.kind === "vote") return voteView(p);
+    if (p.kind === "write") return writeView(p);
     app.innerHTML = `<section class="card idle">
       <div class="eyes">👀</div>
       <div class="kick">NOW ON SCREEN</div>
@@ -111,6 +112,33 @@
     app.querySelectorAll(".opt").forEach((b) => (b.onclick = () => send(p, +b.dataset.i)));
   }
 
+  /* write rounds (Inbox Rescue): rewrite the bad message and send it; the presenter screen rates every email
+     with the email checker and the best one of each team counts */
+  function writeView(p) {
+    const sent = st.mine !== null && st.mine !== undefined;
+    const draft = ls.get("draft." + p.qid) ?? "";
+    app.innerHTML = `<section class="card write">
+      <div class="kick">${esc(p.n || "INBOX RESCUE")}${p.open ? "" : " · CLOSED"}</div>
+      <h2>${esc(p.title || "Rewrite the message")}</h2>
+      ${p.q ? `<p class="muted">${esc(p.q)}</p>` : ""}
+      ${p.bad ? `<details class="bad"><summary>Show the bad message</summary><pre>${esc(p.bad)}</pre></details>` : ""}
+      <textarea id="mail" rows="12" ${p.open ? "" : "disabled"} placeholder="Subject: …&#10;&#10;Hi …,&#10;&#10;…&#10;&#10;Kind regards,&#10;Your name">${esc(draft)}</textarea>
+      <button class="go" id="send" ${p.open ? "" : "disabled"}>${sent ? "Send again ▶" : "Send ▶"}</button>
+      <div class="res ${sent ? "ok" : p.open ? "wait" : "none"}" id="wres">${sent ? "✓ Sent! You can still change it and send again." : p.open ? "One email per person. The best one of your team counts." : "Time's up!"}</div>
+    </section>`;
+    const ta = $("#mail");
+    ta.oninput = () => ls.set("draft." + p.qid, ta.value);
+    $("#send").onclick = async () => {
+      if (busy) return;
+      if (!ta.value.trim()) { $("#wres").textContent = "Write your email first."; return; }
+      busy = true; buzz(); $("#send").disabled = true;
+      try { await api("submit", { pid, qid: p.qid, text: ta.value }); st.mine = true; buzz([40, 60, 40]);
+        $("#wres").className = "res ok"; $("#wres").textContent = "✓ Sent! You can still change it and send again."; $("#send").textContent = "Send again ▶"; }
+      catch (e) { $("#wres").className = "res bad"; $("#wres").textContent = e.message; }
+      busy = false; if (p.open) $("#send").disabled = false;
+    };
+  }
+
   async function send(p, c) {
     if (busy) return; busy = true; buzz();
     picked = { qid: p.qid, c }; st.mine = c; view = ""; render();
@@ -138,7 +166,7 @@
       fails = 0; $("#net").hidden = true;
       if (picked && st.mine === null && st.prompt.qid === picked.qid) st.mine = picked.c;   // our answer may still be on its way
       if (!pid || !st.me || st.session !== session) { if (view !== "join") joinView(); }
-      else if (!editing) render();
+      else if (!editing && !(document.activeElement && document.activeElement.id === "mail" && st.prompt.kind === "write" && st.prompt.open)) render();
     } catch (e) {
       if (++fails > 2) $("#net").hidden = false;
     }

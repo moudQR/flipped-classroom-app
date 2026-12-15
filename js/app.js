@@ -371,8 +371,8 @@
             <h1>${p.title}</h1>
             ${p.member ? `<div class="sub"><b>${C.members[p.member].name}</b> · ${p.sub || ""}</div>` : ""}
           </div>
-          <div class="core-card"><span class="ask">${p.core ? "CORE QUESTION" : p.id === "end" ? "TAKE AWAY" : "TODAY"}</span>
-            <div class="fit">${p.core || p.lead || ""}${p.intro ? `<p class="intro">${p.intro}</p>` : ""}</div></div>
+          <div class="core-card"><span class="ask">${p.core ? "CORE QUESTION" : p.id === "end" ? "TAKE AWAY" : p.type === "game" ? "THE GAME" : "TODAY"}</span>
+            <div class="fit">${p.core || p.lead || ""}${p.intro ? `<p class="intro">${p.intro}</p>` : ""}${p.future ? `<p class="intro"><b class="later">USE IT LATER</b> ${p.future}</p>` : ""}</div></div>
         </div></div>`);
       v.appendChild(s);
       st = stage(p, $(".scene-wrap", s), fromEnd);
@@ -415,7 +415,7 @@
       const card = $(".concept-card", root);
       const compare = `<div class="compare"><div class="weak"><span>✗ WEAK</span>${c.weak}</div><div class="better"><span>✓ BETTER</span>${c.better}</div></div>`;
       const keys = `<div class="keys">${c.keys.split(",").map((k) => `<i>${k.trim()}</i>`).join("")}</div>`;
-      const title = `<h3><span class="num">${c.n || i + 1}</span>${c.term}</h3>`;
+      const title = `<h3>${c.term}</h3>`;
       card.classList.toggle("has-kf", !!c.frames);
       card.classList.remove("open");
       card.innerHTML = c.frames
@@ -436,9 +436,9 @@
       name: "Concepts", sub: () => [idx, n, fi, nf(idx)],
       render(v, fromEnd) {
         const sp = split(v, p); rig = sp.rig; root = sp.main;
-        root.appendChild(head(`${partTag(p)} · THE 5 CONCEPTS · ~35 S EACH`, p.title, [timerBtn("Explain", 3)]));
+        root.appendChild(head(`${partTag(p)} · THE 5 CONCEPTS · ~${p.minutes - 2} MIN`, p.title, [timerBtn("Explain", p.minutes - 2)]));
         const tabs = h(`<div class="tabs"></div>`);
-        p.concepts.forEach((c, i) => { const b = h(`<button><span class="num">${c.n || i + 1}</span>${c.term}</button>`); b.onclick = () => show(i); tabs.appendChild(b); });
+        p.concepts.forEach((c, i) => { const b = h(`<button>${c.term}</button>`); b.onclick = () => show(i); tabs.appendChild(b); });
         root.appendChild(tabs);
         root.appendChild(h(`<div class="card concept-card"></div>`));
         show(fromEnd ? n - 1 : 0, fromEnd ? nf(n - 1) - 1 : 0);
@@ -670,6 +670,109 @@
     } };
   }
 
+  /* game round: "rescue" = rewrite a bad message, "detective" = find the hidden mistakes on a thesis page */
+  function roundSlide(p, r, i) {
+    const src = (PAGES.find((x) => x.id === r.from) || {}).activity || {};
+    const R = { ...r, text: r.text || src.text, checklist: r.checklist || src.checklist, checker: r.checker || src.checker, answer: r.answer || src.answer };
+    return { name: `Round ${i + 1}`, render(v) {
+      const { main } = split(v, { ...p, member: r.host });
+      main.appendChild(head(`GAME · ${p.title.toUpperCase()} · ROUND ${i + 1} OF ${p.rounds.length}`, R.name.replace(/^Round \d+ · /, ""), [timerBtn("Round", R.minutes || 2)]));
+      const body = h(`<div class="act-body two"></div>`); main.appendChild(body);
+      if (R.kind === "rescue") {
+        body.appendChild(h(`<div class="col fit"><ol class="gm-steps"><li><b>Read</b> the bad message</li><li><b>Rewrite</b> it on your phone and send it · ${R.minutes || 2} min</li><li><b>Best email per team counts:</b> 1 point per check passed</li></ol><p class="act-intro">${R.task}</p><div class="card-k gm-label">The bad message</div><div class="mail">${R.text}</div></div>`));
+        const right = h(`<div class="col"></div>`);
+        right.appendChild(checklist(R.checklist));
+        if (R.checker && window.Live) right.appendChild(phoneBox(p, R, i));
+        right.appendChild(actions([R.checker && checkerBtn(R), revealBtn("Reveal model answer", `<div class="mail">${R.answer}</div>`)]));
+        body.appendChild(right);
+        return;
+      }
+      const left = h(`<div class="col fit"><p class="act-intro">${R.task}</p>${R.source ? `<div class="card gm-source">${R.source}</div>` : ""}<div class="card gm-page">${R.page}${R.chart ? `<div class="gm-chart"></div>` : ""}</div></div>`);
+      body.appendChild(left);
+      if (R.chart) barChart($(".gm-chart", left), R.chart.data, { min: R.chart.min, max: R.chart.max, bad: true });
+      const flaws = $$(".flaw", left);
+      const right = h(`<div class="col"><div class="card list gm-fixes"><div class="card-k">Mistakes found · +1 each</div><ol class="gm-list"></ol></div></div>`);
+      const list = $(".gm-list", right);
+      R.fixes.forEach((f, k) => {
+        const li = h(`<li><button class="btn sun sm">🔍 Reveal mistake ${k + 1}</button></li>`);
+        $("button", li).onclick = () => {
+          li.innerHTML = `<b>${f.what}</b> <span>${f.fix}</span>`;
+          if (flaws[k]) { flaws[k].classList.add("shown"); flaws[k].dataset.n = k + 1; }
+          cheer(praise());
+        };
+        list.appendChild(li);
+      });
+      $(".gm-fixes", right).appendChild(awardBox(() => 1, "+1 point"));
+      body.appendChild(right);
+    } };
+  }
+
+  /* Inbox Rescue on phones: every student sends a rewrite (join.html, prompt kind "write"); the email checker
+     rates each one and the best email of each team counts: 1 point per check passed. */
+  function rateEmail(c, text) {
+    const e = parseEmail(text), res = c.checks.map((k) => (CHECKS[k] ? CHECKS[k](e, c) : [false, k]));
+    return { res, score: res.filter((x) => x[0]).length };
+  }
+  function phoneBox(p, R, i) {
+    const box = h(`<div class="card list gm-phones"><div class="card-k">📱 Phone emails · best per team</div><div class="gp-rows"><p class="muted">Press 📱 so students can join, then they write on their phone.</p></div>
+      <div class="gp-btns"><button class="btn sm gp-close">⏹ Close sending</button><button class="btn sun sm gp-show">👁 Show best emails</button><button class="btn go sm gp-all">Give all points</button></div></div>`);
+    const qid = `rescue-${p.id}-${i}`, n = R.checker.checks.length;
+    const plain = (html) => html.replace(/<\/p>\s*<p>/g, "\n").replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
+    let best = [];
+    const given = store.get("given-" + qid, {});
+    const show = (b) => {
+      const el = h(`<div class="checker"><div class="ck-left"><div class="ck-preview"></div></div><div class="ck-right"><div class="ck-score"></div><ul class="ck-list"></ul></div></div>`);
+      $(".ck-preview", el).innerHTML = highlight(b.text);
+      $(".ck-score", el).innerHTML = `<b>${b.score}</b> / ${n} checks passed · ${esc(b.name)}, ${teams[b.team].name}`;
+      $(".ck-list", el).innerHTML = b.res.map(([ok, note]) => `<li class="${ok ? "ok" : "no"}">${ok ? "✓" : "✗"} ${note}</li>`).join("");
+      openTool(`Best email · ${teams[b.team].name}`, el);
+    };
+    const give = (b) => { if (given[b.team] || !b.score) return; given[b.team] = b.score; store.set("given-" + qid, given); addPoints(b.team, b.score); draw(); };
+    const draw = () => {
+      const rows = $(".gp-rows", box);
+      if (!best.length) return;
+      rows.innerHTML = "";
+      best.forEach((b) => {
+        const row = h(`<div class="gp-row" style="--c:${Live.teamColor(b.team)}"><b>${teams[b.team].name}</b><span>${b.count} sent · best <b>${b.score}/${n}</b></span>
+          <button class="btn sm">👁 Show</button><button class="btn go sm" ${given[b.team] ? "disabled" : ""}>${given[b.team] ? `+${given[b.team]} given` : `+${b.score}`}</button></div>`);
+        const [sh, gv] = $$("button", row); sh.onclick = () => show(b); gv.onclick = () => give(b);
+        rows.appendChild(row);
+      });
+    };
+    $(".gp-close", box).onclick = (e) => { Live.update({ open: false }); e.target.disabled = true; e.target.textContent = "Sending closed"; };
+    $(".gp-all", box).onclick = () => best.forEach(give);
+    /* all teams' best emails side by side, every check in green (passed) or red (missed) */
+    $(".gp-show", box).onclick = () => {
+      if (!best.length) { toast("No emails yet"); return; }
+      const el = h(`<div class="gp-best n${best.length}"></div>`);
+      best.forEach((b) => {
+        const col = h(`<div class="gp-col" style="--c:${Live.teamColor(b.team)}">
+          <div class="gp-head"><b>${teams[b.team].name}</b><span><b>${b.score}</b> / ${n}</span></div>
+          <div class="gp-mail">${highlight(b.text)}</div>
+          <ul class="ck-list">${b.res.map(([ok, note]) => `<li class="${ok ? "ok" : "no"}">${ok ? "✓" : "✗"} ${note}</li>`).join("")}</ul>
+          <div class="gp-by">by ${esc(b.name)}</div></div>`);
+        const g = h(`<button class="btn go sm" ${given[b.team] || !b.score ? "disabled" : ""}>${given[b.team] ? `+${given[b.team]} given` : `Give +${b.score}`}</button>`);
+        g.onclick = () => { give(b); g.disabled = true; g.textContent = `+${b.score} given`; };
+        col.appendChild(g);
+        el.appendChild(col);
+      });
+      openTool(`Best email per team · ${R.name.replace(/^Round \d+ · /, "")}`, el);
+    };
+    Live.ask({ kind: "write", qid, n: `INBOX RESCUE · ROUND ${i + 1}`, title: R.name.replace(/^Round \d+ · /, ""), q: plain(R.task), bad: plain(R.text), open: true }, (answers) => {
+      const per = {};
+      Object.values(answers).forEach((a) => {
+        if (!a.text || !teams[a.team]) return;
+        const r = rateEmail(R.checker, a.text), cur = per[a.team], count = (cur ? cur.count : 0) + 1;
+        if (!cur || r.score > cur.score || (r.score === cur.score && a.t < cur.t)) per[a.team] = { ...r, text: a.text, name: a.name || "", team: a.team, t: a.t, count };
+        else cur.count = count;
+      });
+      const next = Object.values(per).sort((a, b) => a.team - b.team);
+      const sig = (l) => JSON.stringify(l.map((b) => [b.team, b.count, b.score, b.t]));
+      if (sig(next) !== sig(best)) { best = next; if (box.isConnected) draw(); }
+    });
+    return box;
+  }
+
   /* info sections (intro, challenge, bridge, end): the blocks side by side */
   function blocksSlide(p) {
     return { name: "Details", render(v) {
@@ -720,12 +823,13 @@
   function slidesFor(p) {
     if (p.type === "summary") return summarySlides();
     const s = [sceneSlide(p)];
+    /* games: an intro slide, then one slide per round (each member hosts their own round) */
+    if (p.type === "game") return [...(window.SKITS && SKITS[p.id] ? s : []), blocksSlide(p), ...p.rounds.map((r, i) => roundSlide(p, r, i))];
     if (p.type === "member") {
+      /* a member section = scene + the 5 concepts. The member's activity is played as their round in the
+         part's game (game1 / game2); the activity data in content.js stays as the source for those rounds. */
       s.push(conceptSlide(p));
-      /* the live lab comes first, so the jury activity can use the data it just recorded */
       if (p.curl) s.push(labSlide(p));
-      s.push(activitySlide(p, !p.backup));
-      if (p.backup) s.push(backupSlide(p, true));
     } else if (p.type === "quiz") s.push(quizSlide(p));
     else if (p.blocks && p.blocks.length) s.push(blocksSlide(p));
     return s;
@@ -860,7 +964,8 @@
         <div class="op-top">
           <div class="op-kicker">FLIPPED CLASSROOM · 75 MINUTES · 6 PRESENTERS</div>
           <div class="op-marquee"><div class="op-bulbs">${bulbs(24, "t")}${bulbs(24, "b")}${bulbs(4, "l")}${bulbs(4, "r")}</div>
-            <h1 class="op-title"><span>${letters("SAY IT", 0)}</span> <span>${letters("CLEARLY", 7)}</span></h1>
+            <h1 class="op-title"><span>${letters("SAY IT", 0)}</span> <span>${letters("CLEARLY,", 7)}</span></h1>
+            <div class="op-title op-back"><span>${letters("BACK IT UP", 15)}</span></div>
             <div class="op-sticker s1">No googling<br>needed ✓</div>
             <div class="op-sticker s2">Win points<br>for your team ★</div>
           </div>

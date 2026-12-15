@@ -409,7 +409,7 @@
       <div class="bd-stars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="bd-curtain l"></div><div class="bd-curtain r"></div>
       <div class="bd-bunting hall"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="bd-banner"><span>SAY IT CLEARLY</span></div>
+      <div class="bd-banner"><span>SAY IT CLEARLY, BACK IT UP</span></div>
       <div class="bd-spot s1"></div><div class="bd-spot s2"></div>
       <div class="bd-floor hall"></div>`,
     jury: `

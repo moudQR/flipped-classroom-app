@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Presenter view – Say It Clearly</title>
+<title>Presenter view – Say It Clearly, Back It Up</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root { --ink:#f4efe6; --mute:#a9a39a; --bg:#1d1b22; --card:#2a2731; --sun:#f6b93b; --coral:#e4572e; --teal:#1f9e89; --plum:#8a6bd1; }
@@ -59,8 +59,8 @@
     <span class="hint">← / → or a clicker also work in this window · <span id="link"></span></span>
     <button class="next" id="nextB">Next ▶</button>
   </footer>
-<script src="js/content.js?v=35"></script>
-<script src="js/skits.js?v=35"></script>
+<script src="js/content.js?v=43"></script>
+<script src="js/skits.js?v=43"></script>
 <script>
 (() => {
   const C = window.CONTENT, SK = window.SKITS || {};
@@ -95,7 +95,7 @@
   }
   function conceptNotes(p, i, fi) {
     const c = p.concepts[i];
-    return `<div class="muted">Concept ${i + 1} of ${p.concepts.length} · about 35 seconds · press E on the beamer for the full text</div>
+    return `<div class="muted">Concept ${i + 1} of ${p.concepts.length} · press E on the beamer for the full text</div>
       <h2>${c.n ? c.n + ". " : ""}${c.term}</h2>
       ${c.frames ? `<h3>The 3 clicks on screen</h3><ol class="frames">${c.frames.map((f, j) => `<li${j === fi ? ' class="cur"' : ""}><b>${f.t}</b> – ${f.s}</li>`).join("")}</ol>` : ""}
       <h3>Full explanation</h3><div>${c.text}</div>
@@ -124,6 +124,14 @@
     if (name === "Quiz") {
       const q = p.questions[sub]; if (!q) return "";
       return `<div class="muted">Question ${sub + 1} of ${p.questions.length} · from ${q.from}</div><h2>${q.q}</h2><ol type="A">${q.options.map((o, j) => `<li${j === q.answer ? ' style="color:#6fe3b4;font-weight:800"' : ""}>${o}${j === q.answer ? " ✓" : ""}</li>`).join("")}</ol><div class="ans">${q.why || ""}</div>`;
+    }
+    if (/^Round \d+$/.test(name)) {
+      const r = p.rounds[+name.slice(6) - 1]; if (!r) return "";
+      const src = (PAGES.find((x) => x.id === r.from) || {}).activity || {};
+      let h = `<div class="muted">Hosted by ${(C.members[r.host] || {}).name || ""} · start the ${r.minutes || 2}-min timer</div><h2>${r.name}</h2><div>${r.task}</div>`;
+      if (r.kind === "detective") h += `<h3>The mistakes, in order</h3><ol>${r.fixes.map((f) => `<li><b>${f.what}</b> – ${f.fix}</li>`).join("")}</ol>`;
+      else h += `<h3>Checklist</h3><ul>${(r.checklist || src.checklist || []).map((t) => `<li>${t}</li>`).join("")}</ul><h3>Model answer</h3><div class="ans mail">${r.answer || src.answer || ""}</div>`;
+      return h;
     }
     if (name === "Details") return `<h2>${p.title}</h2>${p.lead ? `<div>${p.lead}</div>` : ""}${(p.blocks || []).map((b) => `<h3>${b.h}</h3><div>${b.html}</div>`).join("")}`;
     return `<h2>${p.nav || p.title}</h2><p class="muted">Summary notes and references: press Print / save as PDF on the beamer.</p>`;
