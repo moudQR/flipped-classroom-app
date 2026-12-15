@@ -36,7 +36,7 @@ if ($a === "poll" || $a === "results") {
     $pid = $_GET["pid"] ?? "";
     $me = $pid && isset($s["players"][$pid]) ? $s["players"][$pid] : null;
     $p = $s["prompt"]; $qid = $p["qid"] ?? "";
-    $mine = ($me && $qid && isset($s["answers"][$qid][$pid])) ? $s["answers"][$qid][$pid]["c"] : null;
+    $mine = ($me && $qid && isset($s["answers"][$qid][$pid])) ? ($s["answers"][$qid][$pid]["c"] ?? true) : null;
     out(["rev" => $s["rev"], "session" => $s["session"], "prompt" => $p, "teams" => $s["teams"], "me" => $me, "mine" => $mine,
          "players" => count((array)$s["players"])]);
   }
@@ -82,6 +82,16 @@ switch ($a) {
     if (!isset($s["answers"][$qid])) $s["answers"][$qid] = [];
     if ($p["kind"] === "quiz" && isset($s["answers"][$qid][$pid])) { $res = ["ok" => true, "locked" => true]; break; }
     $s["answers"][$qid][$pid] = ["c" => $c, "t" => round(microtime(true) * 1000), "team" => $s["players"][$pid]["team"]];
+    break;
+  case "submit":  // write rounds (Inbox Rescue): a phone sends its rewritten email; sending again replaces it
+    $pid = $in["pid"] ?? ""; $qid = $in["qid"] ?? "";
+    $p = $s["prompt"];
+    if (!isset($s["players"][$pid])) fail("Join first", 400);
+    if (($p["kind"] ?? "") !== "write" || ($p["qid"] ?? "") !== $qid || empty($p["open"])) fail("This round is closed", 409);
+    $text = mb_substr(trim(str_replace("\r", "", strip_tags((string)($in["text"] ?? "")))), 0, 3000);
+    if ($text === "") fail("Write your email first", 400);
+    if (!isset($s["answers"][$qid])) $s["answers"][$qid] = [];
+    $s["answers"][$qid][$pid] = ["text" => $text, "t" => round(microtime(true) * 1000), "team" => $s["players"][$pid]["team"], "name" => $s["players"][$pid]["name"]];
     break;
   case "react":
     $pid = $in["pid"] ?? "";
