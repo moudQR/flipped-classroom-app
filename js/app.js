@@ -316,7 +316,7 @@
   }
 
   /* animated scene (js/skits.js) */
-  function stage(p, host) {
+  function stage(p, host, fromEnd) {
     const sk = window.SKITS && window.SKITS[p.id];
     if (!sk || !window.Cast) return null;
     const st = new Cast.Stage(host, sk.backdrop || (p.part === 2 ? "campus" : "office"));
@@ -340,7 +340,13 @@
       if (l && l.el.style.visibility === "hidden") { l.el.style.visibility = ""; l.place(30); }
       st.el.querySelector(".fx").innerHTML = "";
     };
-    setTimeout(() => st.el.isConnected && st.play(sk.script), 250);
+    // presenter mode: every Next press plays one line of the scene; the bubble stays until the next click
+    st.script = sk.script;
+    st.presenter = true;
+    st.beatList = st.beats(sk.script);
+    st.beat = fromEnd ? st.beatList.length - 1 : 0;
+    st.el.querySelector('[data-a="replay"]').onclick = () => st.playBeat(st.beat || 0, true);
+    setTimeout(() => st.el.isConnected && st.playBeat(st.beat, st.beat > 0), 250);
     return st;
   }
 
@@ -348,7 +354,16 @@
 
   /* 1 · opening scene: big animated stage + title + core question */
   function sceneSlide(p) {
-    return { name: "Scene", render(v) {
+    let st = null;
+    const nb = () => (st && st.beatList ? st.beatList.length : 1);
+    return { name: "Scene", sub: () => [st ? st.beat || 0 : 0, nb()],
+      step(d) {
+        if (!st || !st.el.isConnected) return false;
+        const j = (st.beat || 0) + d;
+        if (j < 0 || j >= nb()) return false;
+        st.playBeat(j, d < 0); renderStepper(); return true;
+      },
+      render(v, fromEnd) {
       const s = h(`<div class="s-scene ${p.intro ? "has-intro" : ""}"><div class="scene-wrap"></div>
         <div class="scene-info">
           <div class="title-block">
@@ -360,7 +375,7 @@
             <div class="fit">${p.core || p.lead || ""}${p.intro ? `<p class="intro">${p.intro}</p>` : ""}</div></div>
         </div></div>`);
       v.appendChild(s);
-      stage(p, $(".scene-wrap", s));
+      st = stage(p, $(".scene-wrap", s), fromEnd);
       if (p.timer) $(".core-card", s).appendChild(timerBtn("Challenge", p.timer));
     } };
   }
@@ -418,7 +433,7 @@
       renderStepper();
     };
     return {
-      name: "Concepts", sub: () => [idx, n],
+      name: "Concepts", sub: () => [idx, n, fi, nf(idx)],
       render(v, fromEnd) {
         const sp = split(v, p); rig = sp.rig; root = sp.main;
         root.appendChild(head(`${partTag(p)} · THE 5 CONCEPTS · ~35 S EACH`, p.title, [timerBtn("Explain", 3)]));
@@ -505,7 +520,7 @@
 
       if (a.kind === "jury") {
         body.classList.add("two");
-        const left = h(`<div class="col"><div class="card fit"><div class="card-k">Your 60-second pitch</div><ol class="steps">${a.tasks.map((t) => `<li>${t}</li>`).join("")}</ol><p class="tip"><b>Tip:</b> ${a.tip}</p></div></div>`);
+        const left = h(`<div class="col">${a.intro ? `<p class="act-intro">${a.intro}</p>` : ""}<div class="card fit"><div class="card-k">Your 60-second pitch</div><ol class="steps">${a.tasks.map((t) => `<li>${t}</li>`).join("")}</ol><p class="tip"><b>Tip:</b> ${a.tip}</p></div></div>`);
         const pitch = h(`<button class="btn go">⏱ 60 s pitch</button>`); pitch.onclick = () => startPhase("Pitch", 1);
         left.appendChild(actions([pitch]));
         const right = h(`<div class="col"><div class="card jury"><div class="card-k">Jury question</div><p class="jq">Press the button to draw a question.</p></div>
@@ -516,7 +531,7 @@
           let i; do { i = Math.floor(Math.random() * a.jury.length); } while (i === lastQ && a.jury.length > 1);
           lastQ = i; const q = $(".jq", right); q.textContent = a.jury[i]; q.classList.remove("pop"); void q.offsetWidth; q.classList.add("pop"); beep(330, 0.1, 2);
         };
-        right.appendChild(actions([draw, awardBox(() => 2, "+2 best defence")]));
+        right.appendChild(actions([draw, awardBox(() => 2, "+2 best defence"), a.answer && revealBtn("Reveal model pitch", a.answer)]));
         body.appendChild(left); body.appendChild(right);
       }
       if (last) main.appendChild(future(p));
@@ -707,11 +722,10 @@
     const s = [sceneSlide(p)];
     if (p.type === "member") {
       s.push(conceptSlide(p));
-      const extra = [];
-      if (p.curl) extra.push((last) => labSlide(p, last));
-      if (p.backup) extra.push((last) => backupSlide(p, last));
-      s.push(activitySlide(p, !extra.length));
-      extra.forEach((f, i) => s.push(f(i === extra.length - 1)));
+      /* the live lab comes first, so the jury activity can use the data it just recorded */
+      if (p.curl) s.push(labSlide(p));
+      s.push(activitySlide(p, !p.backup));
+      if (p.backup) s.push(backupSlide(p, true));
     } else if (p.type === "quiz") s.push(quizSlide(p));
     else if (p.blocks && p.blocks.length) s.push(blocksSlide(p));
     return s;
@@ -728,7 +742,7 @@
     dir = d;
     if (d < 0 && PAGES.indexOf(cur.p) === 0 && cur.i === 0 && !(cur.slides[0].sub && cur.slides[0].sub()[0] > 0)) return showOpening();
     const sl = cur.slides[cur.i];
-    if (sl && sl.step && sl.step(d)) return;
+    if (sl && sl.step && sl.step(d)) { sendState(); return; }
     const i = cur.i + d;
     if (i >= 0 && i < cur.slides.length) return setHash(cur.p.id, i);
     const pi = PAGES.indexOf(cur.p) + d;
@@ -742,6 +756,7 @@
     if (e.target.closest?.("input, textarea, select, [contenteditable=true]")) return;
     if (e.key === "Escape") { closeBig(); return closeModal(); }
     if (e.key === "t" || e.key === "T") return $("#phaseBig").click();
+    if (e.key === "p" || e.key === "P") return openPresenter();
     if ((e.key === "e" || e.key === "E") && $(".kf-more")) return $(".kf-more").click();
     if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); closeModal(); go(1); }
     if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); closeModal(); go(-1); }
@@ -775,7 +790,28 @@
     const atEnd = PAGES.indexOf(cur.p) === PAGES.length - 1 && cur.i === cur.slides.length - 1;
     $("#nextBtn").disabled = atEnd && !(sub && sub[0] < sub[1] - 1);
     $("#prevBtn").disabled = false;   // ◀ on the first slide opens the opening screen
+    sendState();
   }
+
+  /* ---------------- presenter view (P): notes window on the laptop, deck on the beamer ---------------- */
+  var chan = "BroadcastChannel" in window ? new BroadcastChannel("sic-presenter") : null;
+  function sendState() {
+    if (!chan || !cur.p) return;
+    const sl = cur.slides[cur.i];
+    chan.postMessage({ type: "state", id: cur.p.id, i: cur.i, names: cur.slides.map((x) => x.name),
+      sub: sl && sl.sub ? sl.sub() : null, clock: $("#sessionClock").textContent,
+      phase: $("#phaseClock").textContent, phaseLabel: $("#phaseLabel").textContent, opening: !!opening });
+  }
+  if (chan) {
+    chan.onmessage = (e) => {
+      const m = e.data || {};
+      if (m.type === "go") { if (opening) { if (m.d > 0) startLesson(); return; } closeModal(); go(m.d); }
+      if (m.type === "hello") sendState();
+    };
+    setInterval(sendState, 1000);
+  }
+  function openPresenter() { window.open("presenter.html", "sic-presenter", "width=1280,height=800"); }
+  if ($("#notesBtn")) $("#notesBtn").onclick = openPresenter;
 
   /* ---------------- fast-forward transition between sections ---------------- */
   function fastForward(done) {

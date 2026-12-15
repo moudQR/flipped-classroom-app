@@ -317,12 +317,14 @@
         this.loopSprite("talk", 2.6); talkLoop = this.spriteT; this.talkingNow = true;
       }
       const endTalk = () => { if (talkLoop && this.spriteT === talkLoop) this.idle(); talkLoop = null; this.talkingNow = false; };
+      const tok = this.sayTok = (this.sayTok || 0) + 1;   // a newer line (or a click to the next beat) stops this one
       if (type) {
         for (let i = 1; i <= text.length; i++) {
+          if (this.sayTok !== tok) { endTalk(); return; }
           if (this.cancelled) break;
           t.textContent = text.slice(0, i);
           if (i % 2) sfx.blip();
-          await wait(text[i - 1] === "." || text[i - 1] === "?" ? 120 : 26);
+          await wait(text[i - 1] === "." || text[i - 1] === "?" || text[i - 1] === "!" ? 260 : 36);
         }
       }
       t.textContent = text;
@@ -534,6 +536,59 @@
         await this.step(s, token);
       }
       if (token === this.run) Object.values(this.cast).forEach((r) => r.hush());
+    }
+    /* ---- presenter mode: one beat (up to and including one speech line) per Next press ---- */
+    beats(script) {
+      const has = (s) => Array.isArray(s) ? s.some(has) : !!(s && s.say !== undefined);
+      const out = []; let cur = [];
+      for (const s of script || []) { cur.push(s); if (has(s)) { out.push(cur); cur = []; } }
+      if (cur.length) { if (out.length) out[out.length - 1].push(...cur); else out.push(cur); }
+      return out;
+    }
+    /* jump to the end state of some steps without animation (used when going back) */
+    applyFast(steps) {
+      for (const s of steps) {
+        if (Array.isArray(s)) { this.applyFast(s); continue; }
+        const k = Object.keys(s).find((x) => !["after", "from", "to", "speed", "text", "role", "hold", "keep", "ms", "drop", "color", "x", "y", "cls", "left"].includes(x));
+        const v = s[k], r = (m) => this.get(m);
+        if (k === "enter") { const g = r(v); g.el.style.visibility = ""; g.place(s.to ?? 50); g.face(true); }
+        else if (k === "walk") r(v[0]).place(v[1]);
+        else if (k === "exit") r(v).place(s.to === "left" ? -15 : 115);
+        else if (k === "place") { const g = r(v[0]); g.el.style.visibility = ""; g.place(v[1]); if (s.left) g.face(false); }
+        else if (k === "face") r(v[0]).face(v[1] === "right");
+        else if (k === "outfit") {
+          const g = r(v[0]); g.outfitName = v[1];
+          g.el.querySelector(".outfit").src = src(g.m, v[1]);
+          g.el.querySelector(".body").src = src(g.m, v[1] === "special" ? "body-special" : "body");
+          if (g.framed) g.idle();
+        }
+        else if (k === "prop") r(v[0]).prop(v[1], v[2], {});
+        else if (k === "clearProps") r(v).clearProps();
+        else if (k === "clearFx") this.el.querySelector(".fx").innerHTML = "";
+      }
+    }
+    /* play beat i; with fromStart the stage is first rebuilt silently up to that beat (going back) */
+    async playBeat(i, fromStart) {
+      const B = this.beatList || (this.beatList = this.beats(this.script));
+      if (i < 0 || i >= B.length) return;
+      const token = ++this.run;
+      this.beat = i;
+      Object.values(this.cast).forEach((r) => { r.sayTok = (r.sayTok || 0) + 1; r.hush(); });
+      if (fromStart) {
+        Object.values(this.cast).forEach((r) => r.mood(null));
+        this.el.querySelector(".fx").innerHTML = "";
+        if (this.reset) this.reset();
+        for (let j = 0; j < i; j++) this.applyFast(B[j]);
+      }
+      for (const s of B[i]) {
+        if (token !== this.run) return;
+        await this.step(this.presenter ? this.hold(s) : s, token);
+      }
+    }
+    /* in presenter mode a speech bubble stays until the next click */
+    hold(s) {
+      if (Array.isArray(s)) return s.map((x) => this.hold(x));
+      return s && s.say !== undefined ? { ...s, hold: 0, keep: true } : s;
     }
     skip() {
       this.run++;
